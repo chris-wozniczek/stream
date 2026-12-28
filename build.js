@@ -14,5 +14,6 @@ for (const file of [
   'pixels.js',
   'islands.js',
   'scenery.js',
+  'showcase',
 ])
   cpSync(file, 'dist/' + file, { recursive: true })
