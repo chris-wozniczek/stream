@@ -1,0 +1,10 @@
+{
+  "name": "stream-otter",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.js",
+    "start": "npm run build && python3 -m http.server 5173 --directory dist"
+  }
+}
