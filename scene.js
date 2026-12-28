@@ -18,10 +18,14 @@ export class Scene {
   constructor(canvas, run) {
     this.canvas = canvas
     this.c = canvas.getContext('2d', { alpha: false })
-    this.run = run
     this.art = run.islands.map((i) => islandArt(i, run.index))
     this.fore = foreground(run.index)
     this.background = landscape(run.index)
+    this.reset(run)
+  }
+
+  reset(run) {
+    this.run = run
     this.particles = []
     this.trail = []
     this.cam = this.shake = this.time = 0

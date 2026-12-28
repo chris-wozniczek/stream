@@ -50,7 +50,8 @@ function launch(level = 0) {
   silence(true)
   accumulator = 0
   run = new Run(level, effect)
-  scene = new Scene(el('world'), run)
+  if (scene?.run.index === level) scene.reset(run)
+  else scene = new Scene(el('world'), run)
   startX = run.player.x
   el('river').textContent = String(level + 1).padStart(2, '0')
   el('name').textContent = courses[level].name
