@@ -10,16 +10,20 @@ const axis = () => Number(keys.has('right')) - Number(keys.has('left'))
 let run, scene, paused, noticeUntil, menuAt
 let last = performance.now(),
   accumulator = 0
-const bests = courses.map((_, i) => {
+const bests = courses.map(() => ({ fish: 0, time: 0 }))
+
+function readBest(i) {
+  const best = bests[i]
   try {
-    return {
-      fish: Number(localStorage.getItem('stream:' + i)),
-      time: Number(localStorage.getItem('time:' + i)),
-    }
+    const fish = Number(localStorage.getItem('stream:' + i))
+    const time = Number(localStorage.getItem('time:' + i))
+    if (fish > best.fish) best.fish = fish
+    if (time > 0 && (!best.time || time < best.time)) best.time = time
   } catch {
-    return { fish: 0, time: 0 }
+    // Keep session records when storage is unavailable.
   }
-})
+  return best
+}
 
 const portrait = el('portrait').getContext('2d')
 portrait.translate(16, 43)
@@ -131,8 +135,8 @@ function panel(title, details, actions, stars = 0) {
 
 function rivers() {
   const choices = courses.map((course, i) => {
-    if (i && !bests[i - 1].time && i > run.index) return [course.name + '  •  Locked', null]
-    const best = bests[i]
+    if (i && !readBest(i - 1).time && i > run.index) return [course.name + '  •  Locked', null]
+    const best = readBest(i)
     const time = best.time ? '  •  ' + best.time.toFixed(1) + 's' : ''
     return [course.name + time, () => launch(i)]
   })
@@ -172,7 +176,7 @@ function finish() {
     return
   }
   const final = run.index === courses.length - 1
-  const best = bests[run.index]
+  const best = readBest(run.index)
   const elapsed = Number(run.time.toFixed(1))
   best.fish = Math.max(best.fish, run.count)
   best.time = Math.min(best.time || Infinity, elapsed)
