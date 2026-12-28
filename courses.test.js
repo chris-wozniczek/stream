@@ -8,25 +8,29 @@ const earlyJumps = [[7, 8], [8, 12, 13], [13]]
 for (const [level, course] of courses.entries()) {
   test(`${course.name}: a clean run can collect every fish and both flags`, () => {
     const events = []
-    const run = new Run(level, type => events.push(type))
+    const run = new Run(level, (type) => events.push(type))
     run.state = 'playing'
     while (run.state === 'playing' && run.time < 30) {
       const p = run.player
       const island = run.islands[p.floor]
-      const lead = earlyJumps[level].includes(p.floor) ? 40 : 16
+      const lead = earlyJumps[level].includes(p.floor) ? 46 : 16
       if (island && island.feature !== 'spring' && p.x >= island.x + island.w - lead) {
         run.jump()
-      } else if (island && !island.gone && ['crab', 'bee'].includes(island.feature) &&
-                 enemy(island, run.time).x - p.x < 40) {
+      } else if (
+        island && !island.gone && ['crab', 'bee'].includes(island.feature) &&
+        enemy(island, run.time).x - p.x < 40
+      ) {
         run.dash(1)
       }
       run.tick(1, true)
     }
     assert.equal(run.state, 'won')
     assert.equal(run.count, run.fish.length)
-    assert.equal(events.filter(type => type === 'flag').length, 2)
-    assert.equal(events.filter(type => type === 'spring').length,
-      run.islands.filter(i => i.feature === 'spring').length)
+    assert.equal(events.filter((type) => type === 'flag').length, 2)
+    assert.equal(
+      events.filter((type) => type === 'spring').length,
+      run.islands.filter((i) => i.feature === 'spring').length
+    )
     assert.ok(!events.includes('hurt') && !events.includes('splash'))
   })
 
@@ -54,7 +58,7 @@ for (const [level, course] of courses.entries()) {
 test('clearing a flag in the air updates both fall recovery and retry', () => {
   const run = new Run()
   run.state = 'playing'
-  const i = run.islands.findIndex(island => island.feature === 'flag')
+  const i = run.islands.findIndex((island) => island.feature === 'flag')
   const flag = run.islands[i]
   Object.assign(run.player, { x: flag.mid, y: flag.y - 30, floor: -1 })
   run.tick(1, false)
