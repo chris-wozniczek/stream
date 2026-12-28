@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12324b">
+  <meta name="description" content="Run, double jump and dash across three pixel-art rivers as a little otter in a red scarf. Play Stream in your browser.">
+  <title>Stream — Otter Adventure</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="preload" href="./art/jersey10.ttf" as="font" type="font/ttf" crossorigin>
+</head>
+<body>
+  <main aria-label="Stream">
+    <canvas id="world" role="img" aria-label="Help the otter collect golden fish and reach the checkered flag. Move with A and D or arrow keys, double jump with Space, dash with Shift, pause with Escape."></canvas>
+    <header>
+      <div class="stats">
+        <div class="life hud">
+          <canvas id="portrait" width="34" height="34" aria-hidden="true"></canvas>
+          <canvas id="hearts" width="45" height="12"></canvas>
+        </div>
+        <div class="score hud">
+          <canvas id="gold" width="20" height="14" aria-hidden="true"></canvas>
+          <span id="caught"></span><span id="total"></span>
+        </div>
+      </div>
+      <div class="course">
+        <div id="name"></div>
+        <div class="track"><div id="distance"></div></div>
+      </div>
+      <div class="options">
+        <button id="sound" class="hud" aria-label="Mute sound" title="Sound (M)">
+          <svg viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2Z"/>
+            <path class="on" d="M15 8h2v2h1v4h-1v2h-2zm3-4h2v2h2v3h1v6h-1v3h-2v2h-2v-3h2V7h-2z"/>
+            <path class="off" d="M15 8h2v2h2V8h2v3h-2v2h2v3h-2v-2h-2v2h-2v-3h2v-2h-2z"/>
+          </svg>
+        </button>
+        <button id="expand" class="hud" aria-label="Toggle fullscreen" title="Fullscreen (F)">
+          <svg viewBox="0 0 24 24"><path d="M2 2h8v3H5v5H2zm12 0h8v8h-3V5h-5zM2 14h3v5h5v3H2zm17 0h3v8h-8v-3h5z"/></svg>
+        </button>
+        <button id="pause" class="hud" aria-label="Pause game" title="Pause (Esc)">
+          <svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg>
+        </button>
+      </div>
+    </header>
+    <div id="you">YOU</div>
+    <div id="notice" role="status"></div>
+    <div id="help" class="hud">
+      <span><kbd>←</kbd><kbd>→</kbd> Move</span>
+      <span><kbd>Space</kbd> Jump ×2</span>
+      <span><kbd>Shift</kbd> Dash</span>
+    </div>
+    <div id="touch">
+      <div>
+        <button class="hud" data-key="left" aria-label="Move left">◀</button>
+        <button class="hud" data-key="right" aria-label="Move right">▶</button>
+      </div>
+      <div>
+        <button class="hud" data-key="dash">Dash</button>
+        <button class="hud" data-key="jump">Jump</button>
+      </div>
+    </div>
+    <dialog aria-labelledby="title">
+      <div class="panel">
+        <small id="label"></small>
+        <h1 id="title"></h1>
+        <p id="details"></p>
+        <div id="actions"></div>
+      </div>
+    </dialog>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+import { Run, courses, step } from './game.js'
+import { Scene } from './scene.js'
+import { heart, fish, otter } from './cast.js'
+import { sound, music, toggle, unlock } from './audio.js'
+
+const el = id => document.getElementById(id)
+const menu = document.querySelector('dialog')
+const keys = new Set()
+const axis = () => Number(keys.has('right')) - Number(keys.has('left'))
+let run, scene, paused, noticeUntil, menuAt
+let last = performance.now(), accumulator = 0
+
+const portrait = el('portrait').getContext('2d')
+portrait.translate(16,43)
+otter(portrait,{facing:1},0,true)
+const gold = el('gold').getContext('2d')
+gold.translate(10,7)
+fish(gold,1)
+
+function launch(level=0) {
+  run = new Run(level,effect)
+  scene = new Scene(el('world'),run)
+  el('name').textContent = courses[level].name
+  el('total').textContent = '/ '+run.fish.length
+  el('notice').textContent = ''
+  noticeUntil = 0
+  el('you').hidden = false
+  el('help').style.opacity = level===0 ? 1 : 0
+  resume()
+}
+
+function effect(type,x,y) {
+  scene.burst(type,x,y)
+  sound(type)
+  const text = {flag:'Checkpoint!', heart:'+1 Heart', spring:'Boing!', stomp:'K.O.!'}[type]
+  if (text) {
+    el('notice').textContent = text
+    noticeUntil = scene.time+1
+  }
+}
+
+function updateHud() {
+  const p = run.player
+  const count = String(run.count).padStart(2,'0')
+  if (el('caught').textContent!==count) el('caught').textContent=count
+  const hearts = el('hearts')
+  if (hearts.dataset.health!==String(run.health)) {
+    const c = hearts.getContext('2d')
+    c.clearRect(0,0,45,12)
+    for (let i=0;i<3;i++) {
+      c.save()
+      c.translate(i*16,0)
+      heart(c,i<run.health)
+      c.restore()
+    }
+    hearts.dataset.health = run.health
+    hearts.setAttribute('aria-label',run.health+' hearts')
+  }
+  el('distance').style.width = Math.max(0,100*(p.x-74)/(run.goal-74))+'%'
+  if (run.state==='ready') {
+    el('you').style.left = p.x/scene.width*100+'%'
+    el('you').style.top = (p.y-42+scene.offset+2*Math.sin(scene.time*5))/scene.height*100+'%'
+  } else {
+    el('you').hidden = true
+    if (run.time>3) el('help').style.opacity = 0
+  }
+  if (scene.time>noticeUntil && el('notice').textContent) el('notice').textContent=''
+}
+
+function resume() {
+  menu.close()
+  keys.clear()
+  paused = false
+  menuAt = null
+  last = performance.now()
+}
+
+function panel(title,details,actions) {
+  paused = true
+  keys.clear()
+  el('label').textContent = 'Stream  •  River '+(run.index+1)+' / '+courses.length
+  el('title').textContent = title
+  el('details').textContent = details
+  el('actions').replaceChildren()
+  for (const [label,action] of actions) {
+    const btn = document.createElement('button')
+    btn.textContent = label
+    btn.onclick = () => { unlock(); action() }
+    el('actions').append(btn)
+  }
+  menu.showModal()
+}
+
+function pause() {
+  if (run.state==='won' || run.state==='lost') return
+  if (paused) return resume()
+  panel('Paused','Move with ← → or A / D\nSpace to jump • Twice to double jump\nShift to dash through enemies\nCatch 10 fish to restore a heart',[
+    ['Resume',resume],['Restart river',()=>launch(run.index)],
+  ])
+}
+
+function finish() {
+  const restart = ['Restart river',()=>launch(run.index)]
+  if (run.state==='lost') {
+    panel('Overboard!', 'Jump on enemies or dash through them.\nHold jump to leap higher.',[
+      [run.checkpoint?'Retry from checkpoint':'Try again',()=>{run.retry();resume()}],restart,
+    ])
+    return
+  }
+  const final = run.index===courses.length-1
+  const record = 'stream:'+run.index
+  let best = run.count
+  try {
+    best = Math.max(best,Number(localStorage.getItem(record)))
+    localStorage.setItem(record,best)
+  } catch { /* Storage may be blocked in an embedded browser. */ }
+  panel(final?'Stream complete!':'River clear!',
+    run.count+' / '+run.fish.length+' fish  •  '+run.time.toFixed(1)+'s\nBest catch: '+best,[
+      [final?'Play again':'Next: '+courses[run.index+1].name,()=>launch(final?0:run.index+1)],restart,
+    ])
+}
+
+function input(key, down) {
+  if (!down) { keys.delete(key); return }
+  if (paused || menuAt!==null || keys.has(key)) return
+  keys.add(key)
+  unlock()
+  run.state = 'playing'
+  if (key==='jump') run.jump()
+  if (key==='dash') run.dash(axis())
+}
+
+const bindings = {
+  ArrowRight:'right', KeyD:'right', ArrowLeft:'left', KeyA:'left',
+  KeyW:'jump', ArrowUp:'jump', Space:'jump', ShiftLeft:'dash', ShiftRight:'dash', KeyX:'dash',
+}
+addEventListener('keydown', e=>{
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.code==='KeyP' || e.code==='Escape') {
+    e.preventDefault()
+    if (!e.repeat) pause()
+    return
+  }
+  if (e.code==='KeyM' && !e.repeat) mute()
+  if (e.code==='KeyF' && !e.repeat) fullscreen()
+  if (paused || !bindings[e.code]) return
+  e.preventDefault()
+  if (!e.repeat) input(bindings[e.code],true)
+})
+addEventListener('keyup', e=>input(bindings[e.code],false))
+for (const b of document.querySelectorAll('[data-key]')) {
+  b.onpointerdown = e=>{
+    b.setPointerCapture(e.pointerId)
+    b.classList.add('pressed')
+    input(b.dataset.key,true)
+  }
+  b.onlostpointercapture = ()=>{
+    b.classList.remove('pressed')
+    input(b.dataset.key,false)
+  }
+}
+function mute() {
+  const enabled = toggle()
+  el('sound').classList.toggle('muted',!enabled)
+  el('sound').setAttribute('aria-label',enabled?'Mute sound':'Enable sound')
+}
+async function fullscreen() {
+  if (!document.fullscreenEnabled) return
+  if (document.fullscreenElement) await document.exitFullscreen()
+  else await document.documentElement.requestFullscreen()
+}
+if (!document.fullscreenEnabled) el('expand').style.display='none'
+el('sound').onclick = mute
+el('pause').onclick = pause
+el('expand').onclick = fullscreen
+menu.oncancel = e=>{e.preventDefault();pause()}
+addEventListener('resize',()=>scene.resize())
+addEventListener('blur',()=>{
+  keys.clear()
+  if (run.state==='playing' && !paused) pause()
+})
+document.oncontextmenu = e=>e.preventDefault()
+
+function frame(now) {
+  const elapsed = Math.max(0,Math.min(0.06,(now-last)*0.001))
+  last = now
+  if (!paused) {
+    accumulator += elapsed
+    while (accumulator>=step) {
+      run.tick(axis(),keys.has('jump'))
+      accumulator -= step
+    }
+    if (run.state==='playing') music(run.index)
+    if (run.state==='won' || run.state==='lost') {
+      menuAt ??= scene.time + (run.state==='won'?1.1:0.5)
+      if (scene.time>=menuAt) finish()
+    }
+    scene.render(elapsed)
+    updateHud()
+  }
+  requestAnimationFrame(frame)
+}
+
+launch()
+requestAnimationFrame(frame)
