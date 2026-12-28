@@ -1,6 +1,6 @@
 import { landscape, foreground } from './scenery.js'
 import { islandArt, spring, marker } from './islands.js'
-import { otter, friend, fish, foe } from './cast.js'
+import { otter, friend, fish, foe, enemySkins } from './cast.js'
 import { box, shine, oval } from './pixels.js'
 import { clamp, enemy, water } from './game.js'
 
@@ -11,15 +11,70 @@ function at(ctx, x, y, fn, ...args) {
   ctx.restore()
 }
 
+function shoal(c, t) {
+  for (let i = 0; i < 3; i++) {
+    const x = i * 15,
+      y = (i % 2) * 7 + Math.sin(t * 4 + i) * 2
+    const fin = Math.round(2 + Math.sin(t * 13 + i))
+    oval(c, '#09507880', x, y, 5, 2)
+    box(c, '#09507880', x + 5, y - fin, 3, fin * 2 + 1)
+    box(c, '#adfff4', x - 3, y)
+    const rise = (t * 9 + i * 5) % 14
+    box(c, '#e5ffffaa', x - 7 + Math.sin(t * 5 + i), y - rise, 2, 2)
+  }
+}
+
+function knockout(c, age) {
+  const radius = 5 + age * 60
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * Math.PI) / 4
+    const x = radius * Math.cos(angle),
+      y = radius * Math.sin(angle) - age * 22
+    if (i % 2) {
+      const size = Math.round(6 - age * 15)
+      if (size < 1) continue
+      oval(c, '#ffc267', x, y, size + 1)
+      oval(c, '#fff8df', x, y - 1, size)
+    } else {
+      const size = Math.round(5 - age * 10)
+      shine(c, x, y, size + 1, '#a73043')
+      shine(c, x, y, size, '#ffe246')
+      box(c, '#fff', x - 1, y - 1, 2, 2)
+    }
+  }
+}
+
+function ripple(c, age) {
+  c.globalAlpha = Math.min(1, (0.44 - age) * 6)
+  const radius = Math.round(6 + age * 70)
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const x = side * (radius - i * 3)
+      box(c, i % 2 ? '#86ffff' : '#fff', x, i, side * 4, 2)
+      box(c, '#b1ffff', x, -i, side * 4)
+    }
+    for (let i = 0; i < 3; i++) {
+      const x = side * (radius + i * 4),
+        y = -Math.sin(age * 7) * (7 + i * 5)
+      oval(c, '#eaffff', x, y, 2)
+      oval(c, '#3ecbdd', x, y, 1)
+      box(c, '#fff', x - 1, y - 1)
+    }
+  }
+}
+
 export class Scene {
   constructor(canvas, run) {
     this.canvas = canvas
     this.c = canvas.getContext('2d', { alpha: false })
     this.run = run
     this.art = run.islands.map((i) => islandArt(i, run.index))
+    this.skins = enemySkins(run.islands, run.index)
     this.fore = foreground(run.index)
     this.particles = []
     this.trail = []
+    this.effects = []
+    this.happyUntil = this.hurtUntil = 0
     this.cam = this.shake = this.time = 0
     this.resize()
   }
@@ -44,6 +99,15 @@ export class Scene {
     if (type === 'hurt' || type === 'splash') this.shake = 0.19
     const spray = type === 'splash' || type === 'double' || type === 'dash'
     const gold = type === 'fish' || type === 'flag' || type === 'win'
+    if (type === 'hurt' || type === 'splash') this.hurtUntil = this.time + 0.4
+    if (type === 'fish' || type === 'heart' || type === 'stomp') this.happyUntil = this.time + 0.24
+    if (type === 'stomp') {
+      this.effects.push({ x, y, start: this.time, draw: knockout })
+      return
+    }
+    if (type === 'double' || type === 'splash') {
+      this.effects.push({ x, y: type === 'splash' ? water : y, start: this.time, draw: ripple })
+    }
     const colors = spray
       ? ['#fff', '#32e2ff', '#9afff4']
       : gold
@@ -65,6 +129,13 @@ export class Scene {
     }
   }
 
+  reaction() {
+    if (this.run.state === 'won') return 'cheer'
+    if (this.run.state === 'lost' || this.time < this.hurtUntil) return 'hurt'
+    if (this.time < this.happyUntil && !this.run.player.dash) return 'catch'
+    return ''
+  }
+
   render(dt) {
     const { run, c, width, height, offset } = this
     const p = run.player
@@ -77,6 +148,9 @@ export class Scene {
     this.background(c, cam, t, height - offset)
     c.translate(-cam + Math.round(Math.sin(t * 188) * this.shake * 12), 0)
     const visible = (x, pad = 25) => x > cam - pad && x < cam + width + pad
+    for (let x = cam + 310 - Math.floor((cam + t * 19) % 360); x < cam + width; x += 360) {
+      at(c, x, water + 16, shoal, t)
+    }
     for (const [i, b] of run.islands.entries()) {
       if (!visible(b.mid, b.w / 2 + 38)) continue
       const { x, y, w, mid, feature } = b
@@ -90,27 +164,20 @@ export class Scene {
         }
       }
       if (['frog', 'bunny', 'bird', 'raccoon'].includes(feature)) {
-        const fx = i === 0 ? 123 : mid + w * 0.18
-        const cheering = run.state === 'playing' && Math.abs(p.x - fx) < 44
-        oval(c, '#16254269', fx, y, 9, 1)
-        at(c, fx, y, friend, feature, cheering ? t * 2 + i : t + i)
-        if (cheering) {
-          const fy = y - 37 + 2 * Math.sin(t * 8)
-          oval(c, '#fa4657', fx - 2, fy, 2)
-          oval(c, '#fa4657', fx + 2, fy, 2)
-          box(c, '#fa4657', fx - 2, fy + 2, 5, 2)
-          box(c, '#fa4657', fx, fy + 4)
-          box(c, '#fff', fx - 2, fy - 1)
-        }
+        const perch = i === 0 ? 123 : mid + w * 0.18
+        at(c, perch, y, friend, feature, t + i, p.x - perch)
       } else if (feature === 'flag' || feature === 'finish') {
         const finish = feature === 'finish'
         at(c, finish ? run.goal : mid, y, marker, finish, i <= run.checkpoint, t)
-        if (finish) at(c, run.goal + 37, y, friend, ['bunny', 'raccoon', 'frog'][run.index], t)
+        if (finish)
+          at(c, run.goal + 37, y, friend, ['bunny', 'raccoon', 'frog'][run.index], t, p.x - run.goal - 37)
       } else if (feature === 'spring') {
         at(c, mid, y, spring, run.time - b.bounce)
       } else if ((feature === 'bee' || feature === 'crab') && !b.gone) {
         const e = enemy(b, run.time)
-        at(c, e.x, e.y, foe, feature === 'bee', t)
+        const dx = p.x - e.x
+        const alert = Math.abs(dx) < 85 && Math.abs(p.y - e.y) < 70
+        at(c, e.x, e.y, foe, this.skins[i], t + i, dx, alert)
       }
     }
     for (const f of run.fish) {
@@ -127,6 +194,8 @@ export class Scene {
     this.trail = this.trail.filter((g) => g.life > 0)
     if (p.dash && dt && this.trail.length < 7) this.trail.push({ ...p, life: 0.13 })
     c.globalAlpha = 1
+    this.effects = this.effects.filter((e) => t - e.start < 0.44)
+    for (const e of this.effects) at(c, e.x, e.y, e.draw, t - e.start)
     if (p.floor >= 0) oval(c, '#17204582', p.x, p.y, 14, 2)
     if (p.floor >= 0 && Math.abs(p.vx) > 115) {
       for (let i = 0; i < 4; i++) {
@@ -137,7 +206,7 @@ export class Scene {
       c.globalAlpha = 1
     }
     if (p.invincible > 0 && Math.floor(t * 12) % 2) c.globalAlpha = 0.45
-    at(c, p.x, p.y, otter, p, t)
+    at(c, p.x, p.y, otter, p, t, false, this.reaction())
     c.globalAlpha = 1
     if (p.cooldown > 0) {
       box(c, '#15263a', p.x - 11, p.y + 3, 22, 4)
