@@ -126,12 +126,6 @@ export class Run {
     for (const prop of ['dash', 'cooldown', 'invincible', 'squash', 'coyote', 'jumpBuffer']) {
       p[prop] = Math.max(0, p[prop] - step)
     }
-    for (const [i, island] of this.islands.entries()) {
-      if (island.feature === 'log') {
-        island.y = island.base + 14 * Math.sin(this.time * 2.2 + i)
-        if (p.floor === i) p.y = island.y
-      }
-    }
     if (p.jumpBuffer && (p.coyote || p.airJump)) {
       const second = !p.coyote
       if (second) p.airJump = false
@@ -158,13 +152,18 @@ export class Run {
       p.y = 24
       p.vy = Math.max(p.vy, 0)
     }
-    const airborne = p.floor === -1
+    const previousFloor = p.floor
     p.floor = -1
     for (const [i, island] of this.islands.entries()) {
+      const previousTop = island.y
+      if (island.feature === 'log') {
+        island.y = island.base + 14 * Math.sin(this.time * 2.2 + i)
+        if (previousFloor === i) p.y += island.y - previousTop
+      }
       const {x, y, w, mid, feature} = island
       if (p.x < x - 8 || p.x > x + w + 8) continue
-      if (before <= y && p.y >= y && p.vy >= 0) {
-        if (airborne && p.vy > 70) {
+      if (before <= previousTop && p.y >= y && p.vy >= 0) {
+        if (previousFloor === -1 && p.vy > 70) {
           this.emit('land', p.x, y)
           p.squash = 0.105
         }
@@ -183,7 +182,6 @@ export class Run {
           island.bounce = this.time
           this.emit('spring', mid, y)
         }
-        break
       }
     }
     if (p.y >= water + 7) return this.hurt(true)
