@@ -95,6 +95,16 @@ test('retry restores hearts at the checkpoint and keeps fish collected only once
   assert.equal(run.state, 'playing')
 })
 
+test('the last tick on target earns a speed star but the next tick does not', () => {
+  for (const [i, course] of courses.entries()) {
+    const run = start(i)
+    for (let tick = 0; tick < course.target / step; tick++) run.tick(0, false)
+    assert.ok(run.speedStar)
+    run.tick(0, false)
+    assert.ok(!run.speedStar)
+  }
+})
+
 for (const [i, course] of courses.entries()) {
   test(course.name + ' is traversable using just movement, jump and dash', () => {
     const run = start(i)
