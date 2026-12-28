@@ -9,6 +9,7 @@ for (const file of [
   'game.js',
   'scene.js',
   'audio.js',
+  'controls.js',
   'cast.js',
   'pixels.js',
   'islands.js',

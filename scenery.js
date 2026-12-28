@@ -367,7 +367,7 @@ function stream(c, p, w, height, t, cam, level) {
   }
 }
 
-export function landscape(level, width) {
+export function landscape(level) {
   const p = palettes[level]
   let sunlight
   const layer = (draw, w = tile) =>
@@ -375,7 +375,7 @@ export function landscape(level, width) {
       c.translate(0, top)
       draw(c, p)
     })
-  const backdrop = layer((c) => sky(c, p, level, width), width)
+  let backdrop
   const cloudsLayer = layer(clouds)
   const peaks = layer(mountains)
   const far = layer((c) => forest(c, p, 0))
@@ -384,7 +384,9 @@ export function landscape(level, width) {
     cliffs(c, p)
   })
   const near = layer(frame)
-  return (c, cam, t, height) => {
+  return (c, cam, t, height, width) => {
+    // Only the sky depends on viewport size. Keep the expensive tiled layers.
+    if (backdrop?.width !== width) backdrop = layer((c) => sky(c, p, level, width), width)
     const repeat = (img, offset) => {
       for (let x = -Math.floor(offset % tile); x < width; x += tile) c.drawImage(img, x, -top)
     }
