@@ -184,7 +184,7 @@ el('sound').onclick = () => {
   if (playing) sound('heart')
   el('sound').setAttribute('aria-pressed', playing)
 }
-el('sound').hidden = !(window.AudioContext || window.webkitAudioContext)
+el('sound').hidden = !window.AudioContext
 el('expand').hidden = !document.fullscreenEnabled
 el('expand').onclick = async () => {
   try {

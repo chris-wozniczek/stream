@@ -54,7 +54,7 @@ a, button {
   text-decoration: none;
   touch-action: manipulation;
 }
-[hidden], [aria-pressed="false"] .on, [aria-pressed="true"] .off { display: none }
+button[hidden], [aria-pressed="false"] .on, [aria-pressed="true"] .off { display: none }
 :focus-visible {
   outline: 3px solid white;
   outline-offset: 5px;
