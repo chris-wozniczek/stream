@@ -2,34 +2,70 @@
 export const courses = [
   {
     name: 'Willow Creek',
+    target: 25,
     islands: [
-      [-120, 188, 278, 'sign'], [224, 159, 92, 'frog'], [379, 184, 116, 'bird'],
-      [561, 146, 75], [700, 179, 139, 'crab'], [910, 161, 96, 'flag'],
-      [1100, 193, 96, 'spring'], [1260, 123, 91, 'bunny'], [1420, 155, 78, 'log'],
-      [1564, 181, 127, 'crab'], [1759, 147, 90, 'flag'], [1924, 165, 70, 'log'],
-      [2056, 134, 88, 'frog'], [2210, 182, 132, 'crab'], [2410, 150, 224, 'finish'],
+      [-120, 188, 278, 'sign'],
+      [224, 159, 92, 'frog'],
+      [379, 184, 116, 'bird'],
+      [561, 146, 75],
+      [700, 179, 139, 'crab'],
+      [910, 161, 96, 'flag'],
+      [1100, 193, 96, 'spring'],
+      [1260, 123, 91, 'bunny'],
+      [1420, 155, 78, 'log'],
+      [1564, 181, 127, 'crab'],
+      [1759, 147, 90, 'flag'],
+      [1924, 165, 70, 'log'],
+      [2056, 134, 88, 'frog'],
+      [2210, 182, 132, 'crab'],
+      [2410, 150, 224, 'finish'],
     ],
   },
   {
     name: 'Maple Falls',
+    target: 30,
     islands: [
-      [-120, 177, 280, 'bunny'], [238, 172, 75, 'log'], [386, 138, 77, 'bird'],
-      [538, 188, 123, 'crab'], [739, 177, 92, 'spring'], [900, 112, 94, 'flag'],
-      [1111, 151, 87, 'bee'], [1278, 171, 70, 'log'], [1423, 137, 70, 'raccoon'],
-      [1578, 171, 117, 'crab'], [1784, 141, 83, 'flag'], [1968, 184, 92, 'spring'],
-      [2133, 119, 98, 'bee'], [2317, 158, 70, 'log'], [2465, 188, 107, 'crab'],
-      [2648, 142, 74, 'bird'], [2818, 133, 224, 'finish'],
+      [-120, 177, 280, 'bunny'],
+      [238, 172, 75, 'log'],
+      [386, 138, 77, 'bird'],
+      [538, 188, 123, 'crab'],
+      [739, 177, 92, 'spring'],
+      [900, 112, 94, 'flag'],
+      [1111, 151, 87, 'bee'],
+      [1278, 171, 70, 'log'],
+      [1423, 137, 70, 'raccoon'],
+      [1578, 171, 117, 'crab'],
+      [1784, 141, 83, 'flag'],
+      [1968, 184, 92, 'spring'],
+      [2133, 119, 98, 'bee'],
+      [2317, 158, 70, 'log'],
+      [2465, 188, 107, 'crab'],
+      [2648, 142, 74, 'bird'],
+      [2818, 133, 224, 'finish'],
     ],
   },
   {
     name: 'Moonlit Run',
+    target: 35,
     islands: [
-      [-120, 188, 280, 'raccoon'], [249, 145, 89, 'bee'], [425, 173, 73, 'log'],
-      [585, 139, 118, 'crab'], [806, 182, 90, 'spring'], [973, 111, 92, 'flag'],
-      [1181, 146, 84, 'bee'], [1349, 164, 78, 'log'], [1516, 131, 108, 'crab'],
-      [1711, 161, 72, 'log'], [1861, 127, 94, 'bee'], [2062, 180, 90, 'spring'],
-      [2231, 119, 100, 'flag'], [2425, 151, 76, 'log'], [2590, 186, 108, 'crab'],
-      [2788, 140, 90, 'frog'], [2963, 159, 84, 'log'], [3145, 142, 224, 'finish'],
+      [-120, 188, 280, 'raccoon'],
+      [249, 145, 89, 'bee'],
+      [425, 173, 73, 'log'],
+      [585, 139, 118, 'crab'],
+      [806, 182, 90, 'spring'],
+      [973, 111, 92, 'flag'],
+      [1181, 146, 84, 'bee'],
+      [1349, 164, 78, 'log'],
+      [1516, 131, 108, 'crab'],
+      [1711, 161, 72, 'log'],
+      [1861, 127, 94, 'bee'],
+      [2062, 180, 90, 'spring'],
+      [2231, 119, 100, 'flag'],
+      [2425, 151, 76, 'log'],
+      [2590, 186, 108, 'crab'],
+      [2788, 140, 90, 'frog'],
+      [2963, 159, 84, 'log'],
+      [3145, 142, 224, 'finish'],
     ],
   },
 ]
@@ -72,9 +108,20 @@ export class Run {
 
   spawn(x, i) {
     this.player = {
-      x, y: this.islands[i].y, vx: 0, vy: 0, facing: 1, floor: i,
-      coyote: 0.1, airJump: true, jumpBuffer: 0, dash: 0, cooldown: 0,
-      invincible: 0, squash: 0, stride: 0,
+      x,
+      y: this.islands[i].y,
+      vx: 0,
+      vy: 0,
+      facing: 1,
+      floor: i,
+      coyote: 0.1,
+      airJump: true,
+      jumpBuffer: 0,
+      dash: 0,
+      cooldown: 0,
+      invincible: 0,
+      squash: 0,
+      stride: 0,
     }
     this.safe = i
   }
@@ -148,7 +195,7 @@ export class Run {
       const accel = (p.floor >= 0 ? 1550 : 1050) * step
       p.vx = clamp(p.vx, -178, 178)
       p.vx += clamp(dir * 156 - p.vx, -accel, accel)
-      p.vy = Math.min(360, p.vy + ((!held && p.vy < 0 && !p.boost) ? 1360 : 690) * step)
+      p.vy = Math.min(360, p.vy + (!held && p.vy < 0 && !p.boost ? 1360 : 690) * step)
     }
     p.x = clamp(p.x + p.vx * step, 12, this.goal)
     p.stride += Math.abs(p.vx) * step
@@ -166,7 +213,7 @@ export class Run {
         island.y = island.base + 14 * Math.sin(this.time * 2.2 + i)
         if (previousFloor === i) p.y += island.y - previousTop
       }
-      const {x, y, w, mid, feature} = island
+      const { x, y, w, mid, feature } = island
       if (p.x < x - 8 || p.x > x + w + 8) continue
       if (before <= previousTop && p.y >= y && p.vy >= 0) {
         if (previousFloor === -1 && p.vy > 70) {
@@ -202,8 +249,13 @@ export class Run {
       }
     }
     for (const [i, island] of this.islands.entries()) {
-      if (island.feature === 'flag' && i > this.checkpoint &&
-          p.x >= island.mid && p.x <= island.x + island.w && p.y <= island.y) {
+      if (
+        island.feature === 'flag' &&
+        i > this.checkpoint &&
+        p.x >= island.mid &&
+        p.x <= island.x + island.w &&
+        p.y <= island.y
+      ) {
         this.checkpoint = this.safe = i
         this.emit('flag', island.mid, island.y - 38)
       }
