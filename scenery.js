@@ -3,13 +3,13 @@ import { water } from './game.js'
 
 const palettes = [
   {
-    sky: ['#288ce6', '#5ecdf5', '#a4ecf2', '#fff9cf'],
-    cloud: ['#8bdaef', '#c8f6f7', '#fffde5'],
+    sky: ['#2365ca', '#46b6f4', '#9adeef', '#fff1bb'],
+    cloud: ['#77c7e7', '#b9edf7', '#fff9df'],
     sun: '#fffde4',
     mountain: ['#82c6db', '#a1dfea', '#d2f7ef', '#fcffef'],
     woods: ['#66b9c8', '#46a4af', '#308b95', '#176978', '#10536a'],
     leaves: ['#0e384b', '#0c5350', '#11805c', '#45ab49', '#8ed742', '#d2ee55'],
-    river: ['#bdffea', '#32d6d8', '#109ed0', '#1459a0', '#082450'],
+    river: ['#9dfbee', '#25c5d4', '#108dc3', '#1459a0', '#082450'],
     mist: '#b5ffef',
     rock: ['#225976', '#2e8091', '#43a79c'],
   },
@@ -47,7 +47,7 @@ function sky(c, p, level, width) {
     y = 61
   const glow = c.createRadialGradient(x, y, 10, x, y, 116)
   glow.addColorStop(0, p.sun)
-  glow.addColorStop(0.34, p.sun + '66')
+  glow.addColorStop(0.34, p.sun + '52')
   glow.addColorStop(1, p.sun + '00')
   box(c, glow, 0, -top, width, top + water)
   oval(c, p.sun, x, y, level === 2 ? 21 : 16)
@@ -282,7 +282,34 @@ function frame(c, p) {
   }
 }
 
-function stream(c, p, w, height, t, cam) {
+function light(c, p, level, width) {
+  const x = Math.round(width * 0.57)
+  const tint = ['#fff6b4', '#ffce76', '#b6caff'][level]
+  const rays = gradient(c, 60, water - 60, [tint + '00', tint + '42', tint + '00'])
+  for (const [dx, w] of [
+    [-162, 19],
+    [-138, 6],
+    [-88, 48],
+    [-29, 11],
+    [37, 24],
+    [67, 7],
+    [132, 34],
+  ]) {
+    poly(c, rays, [x + dx * 0.15, 60, x + (dx + w) * 0.15, 60, x + dx + w, water, x + dx, water])
+  }
+  const shade = c.createLinearGradient(0, 0, width, 0)
+  for (const [at, a] of [
+    [0, '47'],
+    [0.25, '00'],
+    [0.75, '00'],
+    [1, '47'],
+  ]) {
+    shade.addColorStop(at, p.leaves[0] + a)
+  }
+  box(c, shade, 0, -top, width, water + top)
+}
+
+function stream(c, p, w, height, t, cam, level) {
   const depth = height - water
   box(c, gradient(c, water, Math.max(94, depth), p.river), 0, water, w, depth)
   if (depth > 85) {
@@ -322,6 +349,15 @@ function stream(c, p, w, height, t, cam) {
     box(c, p.river[y > 26 ? 3 : 1], x, water + y, r(6, 50), r(1, 4))
   }
   c.globalAlpha = 1
+  // Broken streaks of light beneath the sun or moon, independent of camera scroll.
+  const tint = ['#fff9c2', '#ffe6af', '#d3dcff'][level]
+  for (let i = 0; i < 35; i++) {
+    const y = i * 2
+    const x = w * 0.57 + Math.sin(i * 71) * (8 + y * 0.53) + Math.sin(t * 2 + i) * 4
+    c.globalAlpha = (1 - y / 70) * (0.46 + 0.28 * Math.sin(t * 3 + i))
+    box(c, tint, x - 7, water + y, 14 + Math.sin(i + t * 2) * 9)
+  }
+  c.globalAlpha = 1
   for (let j = 0; j < 145; j++) {
     const x = (r(0, 799) + t * 8 - cam + 8000) % 800
     const y = r(0, 37)
@@ -333,6 +369,7 @@ function stream(c, p, w, height, t, cam) {
 
 export function landscape(level, width) {
   const p = palettes[level]
+  let sunlight
   const layer = (draw, w = tile) =>
     surface(w, water + top + 12, (c) => {
       c.translate(0, top)
@@ -366,9 +403,11 @@ export function landscape(level, width) {
       const sx = ((x - Math.round(cam * 0.29) + tile + 50) % tile) - 50
       if (sx < width) falls(c, p, sx, y, w, t)
     }
-    box(c, gradient(c, 100, 117, [p.mist + '00', p.mist + '29', p.mist + 'a0']), 0, 100, width, 120)
+    box(c, gradient(c, 100, 117, [p.woods[3] + '18', p.mist + '1a', p.mist + '92']), 0, 100, width, 120)
     repeat(near, cam * 0.55)
-    stream(c, p, width, height, t, cam)
+    if (sunlight?.width !== width) sunlight = layer((c) => light(c, p, level, width), width)
+    c.drawImage(sunlight, 0, -top)
+    stream(c, p, width, height, t, cam, level)
   }
 }
 
