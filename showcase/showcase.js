@@ -22,7 +22,7 @@ let jumpAt = -1,
   demoAt = -1,
   catchAt = -1,
   greetAt = -1
-let playing = false
+let playing
 
 function sound(type) {
   if (playing) audio.sound(type, hunt.caught.size || 1)
@@ -178,12 +178,10 @@ el('resident').onclick = () => {
   message(greetings[hunt.level])
 }
 el('sound').onclick = () => {
+  if (playing === undefined && audio.enabled !== false) audio.unlock()
+  else audio.toggle()
   playing = !playing
-  if (playing) {
-    if (audio.enabled === false) audio.toggle()
-    audio.unlock()
-    sound('heart')
-  } else audio.silence?.()
+  if (playing) sound('heart')
   el('sound').setAttribute('aria-pressed', playing)
 }
 el('sound').hidden = !(window.AudioContext || window.webkitAudioContext)
