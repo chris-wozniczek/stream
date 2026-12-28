@@ -182,7 +182,13 @@ el('sound').onclick = mute
 el('pause').onclick = pause
 el('expand').onclick = fullscreen
 menu.oncancel = e=>{e.preventDefault();pause()}
-addEventListener('resize',()=>scene.resize())
+addEventListener('resize',()=>{
+  scene.resize()
+  if (paused) {
+    scene.render(0)
+    updateHud()
+  }
+})
 addEventListener('blur',()=>{
   keys.clear()
   if (run.state==='playing' && !paused) pause()

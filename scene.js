@@ -30,8 +30,14 @@ export class Scene {
     this.width = this.canvas.width = Math.round(h*ratio)
     this.height = this.canvas.height = h
     this.offset = Math.round((h-270)*0.43)
+    this.cam = this.followPlayer()
     this.c.imageSmoothingEnabled = false
     this.background = landscape(this.run.index,this.width)
+  }
+
+  followPlayer() {
+    const lead = Math.min(this.width*0.3,158)
+    return clamp(this.run.player.x-lead,0,Math.max(0,this.run.goal-this.width*0.7))
   }
 
   burst(type,x,y) {
@@ -56,7 +62,7 @@ export class Scene {
     const {run,c,width,height,offset} = this
     const p = run.player
     const t = this.time += dt
-    const target = clamp(p.x - Math.min(width*0.3,158),0, Math.max(0,run.goal-width*0.7))
+    const target = this.followPlayer()
     this.cam += (target-this.cam)*(1-Math.exp(-dt*9))
     const cam = Math.round(this.cam)
     this.shake = Math.max(0,this.shake-dt)
