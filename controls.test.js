@@ -1,10 +1,10 @@
-import test from 'node:test'
+import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Run } from './game.js'
+import { Run, enemy } from './game.js'
 
 function setup(feature) {
   const events = []
-  const run = new Run(0, type => events.push(type))
+  const run = new Run(0, (type) => events.push(type))
   run.state = 'playing'
   run.fish = []
   run.islands = [{ x: 24, w: 100, mid: 74, y: 180, base: 180, feature }]
@@ -30,7 +30,7 @@ test('coyote jump keeps one air jump; a late recovery uses it immediately', () =
     advance(1)
     run.jump()
     advance(1)
-    assert.equal(events.filter(e => e === 'double').length, 1)
+    assert.equal(events.filter((e) => e === 'double').length, 1)
   }
 })
 
@@ -81,13 +81,14 @@ test('jump and dash together give both the lift and burst, without a second dash
     run.dash(-1)
     advance(1)
     assert.ok(p.vx > 0)
-    assert.equal(events.filter(e => e === 'dash').length, 1)
+    assert.equal(events.filter((e) => e === 'dash').length, 1)
   }
 })
 
 test('a regular dash arrests descent and defeats a crab on contact', () => {
   const { run, p, advance, events } = setup('crab')
-  Object.assign(p, { x: 40, y: 175, vy: 200, floor: -1, coyote: 0 })
+  const crab = enemy(run.islands[0], run.time)
+  Object.assign(p, { x: crab.x - 34, y: 175, vy: 200, floor: -1, coyote: 0 })
   run.dash(1)
   advance(10)
   assert.equal(p.y, 175)
@@ -105,7 +106,8 @@ test('reversing in midair brakes within one foot width', () => {
 
 test('a buffered press does not interrupt a stomp bounce', () => {
   const { run, p, advance, events } = setup('crab')
-  Object.assign(p, { y: 161, vy: 200, floor: -1, coyote: 0, airJump: false })
+  const crab = enemy(run.islands[0], run.time)
+  Object.assign(p, { x: crab.x, y: 161, vy: 200, floor: -1, coyote: 0, airJump: false })
   run.jump()
   advance(2)
   assert.deepEqual(events, ['stomp'])
