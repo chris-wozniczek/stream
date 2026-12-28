@@ -389,6 +389,5 @@ function frame(now) {
   requestAnimationFrame(frame)
 }
 
-if (location.hash === '#play') main.classList.remove('opening')
 launch()
 requestAnimationFrame(frame)
