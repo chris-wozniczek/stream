@@ -196,7 +196,8 @@ export class Run {
       }
     }
     for (const [i, island] of this.islands.entries()) {
-      if (island.feature === 'flag' && i > this.checkpoint && p.x >= island.mid) {
+      if (island.feature === 'flag' && i > this.checkpoint &&
+          p.x >= island.mid && p.x <= island.x + island.w && p.y <= island.y) {
         this.checkpoint = i
         this.emit('flag', island.mid, island.y - 38)
       }
@@ -212,7 +213,7 @@ export class Run {
         }
       } else this.hurt(false)
     }
-    if (p.x >= this.goal && this.state === 'playing') {
+    if (p.x >= this.goal && p.y <= this.islands.at(-1).y && this.state === 'playing') {
       this.state = 'won'
       this.emit('win', p.x, p.y)
     }
