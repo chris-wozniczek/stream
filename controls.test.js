@@ -59,6 +59,19 @@ test('the last pixel of foot contact buffers a jump, but open water never does',
   }
 })
 
+test('moving across the edge uses the foot position on the landing tick', () => {
+  for (const dir of [-1, 1]) {
+    const { run, p, advance, events } = setup()
+    const x = dir === -1 ? 133 : 132
+    Object.assign(p, { x, vx: dir * 156, y: 179, vy: 200, floor: -1, coyote: 0 })
+    run.jump()
+    advance(1, dir)
+    assert.deepEqual(events, [dir === -1 ? 'land' : 'double'])
+    advance(1, dir)
+    assert.equal(p.airJump, dir === -1)
+  }
+})
+
 test('buffered input does not cut a spring bounce or spend its fresh air jump', () => {
   const { run, p, advance, events } = setup('spring')
   Object.assign(p, { y: 177, vy: 240, floor: -1, coyote: 0, airJump: false })

@@ -78,12 +78,40 @@ function overPlatform(x, island) {
   return x >= island.x - 8 && x <= island.x + island.w + 8
 }
 
-// Reserve late presses for the landing, but never delay a recovery over open water.
-function landingSoon(p, islands) {
-  return (
-    p.vy > 0 &&
-    islands.some((i) => overPlatform(p.x, i) && p.y <= i.y && i.y - p.y <= p.vy * 0.065)
-  )
+function moveSpeed(vx, dir, grounded) {
+  const accel = (dir * vx < 0 ? 2200 : grounded ? 1550 : 1050) * step
+  vx = clamp(vx, -178, 178)
+  return vx + clamp(dir * 156 - vx, -accel, accel)
+}
+
+function fallSpeed(vy, cutJump = false) {
+  return Math.min(360, vy + (cutJump ? 1360 : 690) * step)
+}
+
+function logTop(island, time, i) {
+  return island.base + 14 * Math.sin(time * 2.2 + i)
+}
+
+// Check foot overlap at touchdown, not where the jump button was pressed.
+function landingSoon(run, dir) {
+  let { x, y, vx, vy } = run.player
+  if (vy <= 0) return false
+  for (let n = 0; n < 8; n++) {
+    vx = moveSpeed(vx, dir, false)
+    x = clamp(x + vx * step, 12, run.goal)
+    vy = fallSpeed(vy)
+    const nextY = y + vy * step
+    const time = run.time + n * step
+    for (const [i, island] of run.islands.entries()) {
+      if (!overPlatform(x, island)) continue
+      const moving = island.feature === 'log'
+      const top = moving ? logTop(island, time, i) : island.y
+      const previous = moving && n > 0 ? logTop(island, time - step, i) : island.y
+      if (y <= previous && nextY >= top) return true
+    }
+    y = nextY
+  }
+  return false
 }
 
 function makeCourse(index) {
@@ -188,7 +216,7 @@ export class Run {
     for (const prop of ['dash', 'cooldown', 'invincible', 'squash', 'coyote', 'jumpBuffer']) {
       p[prop] = Math.max(0, p[prop] - step)
     }
-    if (p.jumpBuffer && (p.coyote || (p.airJump && !landingSoon(p, this.islands)))) {
+    if (p.jumpBuffer && (p.coyote || (p.airJump && !landingSoon(this, dir)))) {
       const second = !p.coyote
       if (second) p.airJump = false
       p.jumpBuffer = p.coyote = p.squash = 0
@@ -202,13 +230,10 @@ export class Run {
       p.vx = p.facing * 410
     } else {
       if (dir) p.facing = dir
-      const reversing = dir * p.vx < 0
-      const accel = (reversing ? 2200 : p.floor >= 0 ? 1550 : 1050) * step
-      p.vx = clamp(p.vx, -178, 178)
-      p.vx += clamp(dir * 156 - p.vx, -accel, accel)
+      p.vx = moveSpeed(p.vx, dir, p.floor >= 0)
     }
     if (!p.dash || p.vy !== 0) {
-      p.vy = Math.min(360, p.vy + (!held && p.vy < 0 && !p.boost ? 1360 : 690) * step)
+      p.vy = fallSpeed(p.vy, !held && p.vy < 0 && !p.boost)
     }
     p.x = clamp(p.x + p.vx * step, 12, this.goal)
     p.stride += Math.abs(p.vx) * step
@@ -223,7 +248,7 @@ export class Run {
     for (const [i, island] of this.islands.entries()) {
       const previousTop = island.y
       if (island.feature === 'log') {
-        island.y = island.base + 14 * Math.sin(this.time * 2.2 + i)
+        island.y = logTop(island, this.time, i)
         if (previousFloor === i) p.y += island.y - previousTop
       }
       const { y, mid, feature } = island
