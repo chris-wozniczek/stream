@@ -10,16 +10,28 @@ const axis = () => Number(keys.has('right')) - Number(keys.has('left'))
 let run, scene, paused, noticeUntil, menuAt
 let last = performance.now(),
   accumulator = 0
-const bests = courses.map((_, i) => {
+const bests = courses.map(() => ({ fish: 0, time: 0 }))
+
+function readBest(i) {
+  const best = bests[i]
   try {
-    return {
-      fish: Number(localStorage.getItem('stream:' + i)),
-      time: Number(localStorage.getItem('time:' + i)),
-    }
+    const fish = Number(localStorage.getItem('stream:' + i))
+    const time = Number(localStorage.getItem('time:' + i))
+    if (fish > best.fish) best.fish = fish
+    if (time > 0 && (!best.time || time < best.time)) best.time = time
   } catch {
-    return { fish: 0, time: 0 }
+    // Keep session records when storage is unavailable.
   }
-})
+  return best
+}
+
+const main = document.querySelector('main')
+const motion = matchMedia('(prefers-reduced-motion: no-preference)')
+let startX
+
+function position(x) {
+  return Math.min(100, Math.max(0, (100 * (x - startX)) / (run.goal - startX)))
+}
 
 const portrait = el('portrait').getContext('2d')
 portrait.translate(16, 43)
@@ -35,7 +47,20 @@ fish(gold, 1)
 function launch(level = 0) {
   run = new Run(level, effect)
   scene = new Scene(el('world'), run)
+  startX = run.player.x
+  el('river').textContent = String(level + 1).padStart(2, '0')
   el('name').textContent = courses[level].name
+  el('flags').replaceChildren()
+  run.islands.forEach(({ feature, mid }, i) => {
+    if (feature !== 'flag') return
+    const flag = document.createElement('span')
+    flag.style.left = position(mid) + '%'
+    flag.dataset.index = i
+    el('flags').append(flag)
+  })
+  if (motion.matches && !main.classList.contains('opening')) {
+    el('world').animate([{ opacity: 0.3 }, { opacity: 1 }], 320)
+  }
   el('total').textContent = '/ ' + run.fish.length
   el('notice').textContent = ''
   noticeUntil = 0
@@ -45,6 +70,17 @@ function launch(level = 0) {
 }
 
 function effect(type, x, y) {
+  if (type === 'flag') {
+    for (const flag of el('flags').children) {
+      flag.classList.toggle('reached', Number(flag.dataset.index) <= run.checkpoint)
+    }
+  }
+  if (motion.matches && ['heart', 'hurt', 'splash'].includes(type)) {
+    el('hearts').animate(
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.22)' }, { transform: 'scale(1)' }],
+      230
+    )
+  }
   scene.burst(type, x, y)
   sound(type)
   const text = { flag: 'Checkpoint!', heart: '+1 Heart', spring: 'Boing!', stomp: 'K.O.!' }[type]
@@ -59,7 +95,7 @@ function updateHud() {
   const count = String(run.count).padStart(2, '0')
   if (el('caught').textContent !== count) {
     el('caught').textContent = count
-    if (run.count && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (run.count && motion.matches) {
       el('gold').animate([{ transform: 'scale(1.4) rotate(-15deg)' }, { transform: 'none' }], 180)
     }
   }
@@ -76,7 +112,11 @@ function updateHud() {
     hearts.dataset.health = run.health
     hearts.setAttribute('aria-label', run.health + ' hearts')
   }
-  el('distance').style.width = Math.max(0, (100 * (p.x - 74)) / (run.goal - 74)) + '%'
+  const progress = position(p.x)
+  el('distance').style.width = progress + '%'
+  const percent = String(Math.round(progress))
+  if (el('track').getAttribute('aria-valuenow') !== percent)
+    el('track').setAttribute('aria-valuenow', percent)
   const clock = run.state === 'ready' ? '' : run.time.toFixed(1) + 's'
   if (el('timer').textContent !== clock) el('timer').textContent = clock
   if (run.state === 'ready') {
@@ -101,7 +141,8 @@ function resume() {
 function panel(title, details, actions, stars = 0) {
   paused = true
   keys.clear()
-  el('label').textContent = 'Stream  •  River ' + (run.index + 1) + ' / ' + courses.length
+  el('label').textContent =
+    'River ' + (run.index + 1) + ' / ' + courses.length + '  •  ' + courses[run.index].name
   el('title').textContent = title
   el('details').textContent = details
   el('stars').replaceChildren()
@@ -131,9 +172,9 @@ function panel(title, details, actions, stars = 0) {
 
 function rivers() {
   const choices = courses.map((course, i) => {
-    if (i && !bests[i - 1].time && i > run.index) return [course.name + '  •  Locked', null]
-    const best = bests[i]
-    const time = best.time ? '  •  ' + best.time.toFixed(1) + 's' : ''
+    if (i && !readBest(i - 1).time && i > run.index) return [course.name + '  •  Locked', null]
+    const best = readBest(i)
+    const time = best.time ? '  •  ' + best.time.toFixed(2) + 's' : ''
     return [course.name + time, () => launch(i)]
   })
   panel('Rivers', 'Choose a river to start a new run.\nClear each river to unlock the next.', [
@@ -143,6 +184,7 @@ function rivers() {
 }
 
 function pause() {
+  if (main.classList.contains('opening')) return
   if (run.state === 'won' || run.state === 'lost') return
   if (paused) return resume()
   const touch = getComputedStyle(el('touch')).display !== 'none'
@@ -172,10 +214,9 @@ function finish() {
     return
   }
   const final = run.index === courses.length - 1
-  const best = bests[run.index]
-  const elapsed = Number(run.time.toFixed(1))
+  const best = readBest(run.index)
   best.fish = Math.max(best.fish, run.count)
-  best.time = Math.min(best.time || Infinity, elapsed)
+  best.time = Math.min(best.time || Infinity, run.time)
   try {
     localStorage.setItem('stream:' + run.index, best.fish)
     localStorage.setItem('time:' + run.index, best.time)
@@ -184,19 +225,19 @@ function finish() {
   }
   const catchTarget = Math.ceil(run.fish.length * 0.8)
   const speedTarget = courses[run.index].target
-  const stars = 1 + Number(run.count >= catchTarget) + Number(elapsed <= speedTarget)
+  const stars = 1 + Number(run.count >= catchTarget) + Number(run.speedStar)
   panel(
     final ? 'Stream complete!' : 'River clear!',
     run.count +
       ' / ' +
       run.fish.length +
       ' fish  •  ' +
-      run.time.toFixed(1) +
+      run.time.toFixed(2) +
       's\n' +
       'Records: ' +
       best.fish +
       ' fish  •  ' +
-      best.time.toFixed(1) +
+      best.time.toFixed(2) +
       's\n' +
       '3 stars: ' +
       catchTarget +
@@ -227,6 +268,11 @@ function input(key, down) {
   if (key === 'dash') run.dash(axis())
 }
 
+el('play').onclick = () => {
+  main.classList.remove('opening')
+  unlock()
+}
+
 const bindings = {
   ArrowRight: 'right',
   KeyD: 'right',
@@ -241,6 +287,15 @@ const bindings = {
 }
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (main.classList.contains('opening')) {
+    if (e.target instanceof HTMLButtonElement && (e.code === 'Space' || e.key === 'Enter')) return
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      el('play').click()
+      return
+    }
+    if (bindings[e.code] && !e.repeat) main.classList.remove('opening')
+  }
   if (e.code === 'KeyP' || e.code === 'Escape') {
     e.preventDefault()
     if (!e.repeat) pause()

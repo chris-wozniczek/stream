@@ -10,13 +10,13 @@ export const courses = [
       [561, 146, 75],
       [700, 179, 139, 'crab'],
       [910, 161, 96, 'flag'],
-      [1075, 193, 86, 'spring'],
-      [1255, 113, 83, 'bunny'],
-      [1390, 155, 68, 'log'],
-      [1520, 181, 141, 'crab'],
-      [1731, 147, 90, 'flag'],
-      [1906, 165, 70, 'log'],
-      [2056, 125, 78, 'frog'],
+      [1100, 193, 96, 'spring'],
+      [1260, 123, 91, 'bunny'],
+      [1420, 155, 78, 'log'],
+      [1564, 181, 127, 'crab'],
+      [1759, 147, 90, 'flag'],
+      [1924, 165, 70, 'log'],
+      [2056, 134, 88, 'frog'],
       [2210, 182, 132, 'crab'],
       [2410, 150, 224, 'finish'],
     ],
@@ -26,20 +26,20 @@ export const courses = [
     target: 30,
     islands: [
       [-120, 177, 280, 'bunny'],
-      [238, 181, 75, 'log'],
-      [386, 131, 77, 'bird'],
+      [238, 172, 75, 'log'],
+      [386, 138, 77, 'bird'],
       [538, 188, 123, 'crab'],
-      [736, 160, 72, 'spring'],
-      [934, 101, 85, 'flag'],
-      [1102, 151, 61, 'bee'],
-      [1231, 184, 64, 'log'],
-      [1385, 134, 70, 'raccoon'],
-      [1543, 171, 132, 'crab'],
-      [1774, 141, 83, 'flag'],
-      [1934, 180, 64, 'spring'],
-      [2125, 112, 65, 'bee'],
-      [2283, 158, 70, 'log'],
-      [2440, 188, 115, 'crab'],
+      [739, 177, 92, 'spring'],
+      [900, 112, 94, 'flag'],
+      [1111, 151, 87, 'bee'],
+      [1278, 171, 70, 'log'],
+      [1423, 137, 70, 'raccoon'],
+      [1578, 171, 117, 'crab'],
+      [1784, 141, 83, 'flag'],
+      [1968, 184, 92, 'spring'],
+      [2133, 119, 98, 'bee'],
+      [2317, 158, 70, 'log'],
+      [2465, 188, 107, 'crab'],
       [2648, 142, 74, 'bird'],
       [2818, 133, 224, 'finish'],
     ],
@@ -49,22 +49,22 @@ export const courses = [
     target: 35,
     islands: [
       [-120, 188, 280, 'raccoon'],
-      [249, 138, 62, 'bee'],
-      [420, 173, 67, 'log'],
-      [574, 139, 116, 'crab'],
-      [783, 182, 66, 'spring'],
-      [997, 103, 80, 'flag'],
-      [1162, 146, 62, 'bee'],
-      [1314, 180, 65, 'log'],
-      [1487, 131, 101, 'crab'],
-      [1692, 169, 56, 'log'],
-      [1842, 117, 94, 'flag'],
-      [2032, 170, 68, 'spring'],
-      [2268, 99, 57, 'bee'],
-      [2420, 151, 54, 'log'],
-      [2571, 186, 105, 'crab'],
-      [2788, 126, 78, 'frog'],
-      [2963, 163, 76, 'log'],
+      [249, 145, 89, 'bee'],
+      [425, 173, 73, 'log'],
+      [585, 139, 118, 'crab'],
+      [806, 182, 90, 'spring'],
+      [973, 111, 92, 'flag'],
+      [1181, 146, 84, 'bee'],
+      [1349, 164, 78, 'log'],
+      [1516, 131, 108, 'crab'],
+      [1711, 161, 72, 'log'],
+      [1861, 127, 94, 'bee'],
+      [2062, 180, 90, 'spring'],
+      [2231, 119, 100, 'flag'],
+      [2425, 151, 76, 'log'],
+      [2590, 186, 108, 'crab'],
+      [2788, 140, 90, 'frog'],
+      [2963, 159, 84, 'log'],
       [3145, 142, 224, 'finish'],
     ],
   },
@@ -129,17 +129,16 @@ function makeCourse(index) {
   const islands = courses[index].islands.map(([x, y, w, feature], i, all) => {
     const next = all[i + 1]
     if (next) {
+      // Guide the jump from takeoff, not down the face of a lower island.
       const spring = feature === 'spring'
-      const count = spring ? 5 : 3
-      const start = x + w - 7
-      for (let n = 0; n < count; n++) {
-        const f = n / (count - 1)
-        fish.push({
-          x: start + f * (next[0] + 9 - start),
-          y: y + (next[1] - y) * f - 38 - Math.sin(Math.PI * f) * (spring ? 39 : 18),
-          caught: false,
-        })
-      }
+      const start = spring ? x + w / 2 + 4 : x + w - 7
+      const end = next[0] + 12
+      const trail = spring
+        ? [y - 52, y - 98, y - 124, y - 117, next[1] - 26]
+        : [y - 40, y - 72, Math.min(y - 44, next[1] - 36)]
+      trail.forEach((height, n) => {
+        fish.push({ x: start + (end - start) * n / (trail.length - 1), y: height, caught: false })
+      })
     }
     return { x, y, w, feature, base: y, mid: x + w / 2 }
   })
@@ -154,7 +153,7 @@ export class Run {
     this.time = this.count = this.checkpoint = 0
     this.health = 3
     this.state = 'ready'
-    this.spawn(74, 0)
+    this.respawn(0)
   }
 
   spawn(x, i) {
@@ -178,6 +177,13 @@ export class Run {
     this.safe = i
   }
 
+  respawn(i) {
+    if (i === 0) return this.spawn(74, i)
+    const island = this.islands[i]
+    const hazard = ['spring', 'crab', 'bee'].includes(island.feature)
+    this.spawn(hazard ? island.x + 16 : island.mid, i)
+  }
+
   hurt(fell) {
     const p = this.player
     if (p.invincible > 0 && !fell) return
@@ -187,7 +193,7 @@ export class Run {
       return
     }
     if (fell) {
-      this.spawn(this.safe === 0 ? 74 : this.islands[this.safe].mid, this.safe)
+      this.respawn(this.safe)
     } else {
       p.vy = -185
       p.vx = -p.facing * 90
@@ -197,9 +203,14 @@ export class Run {
     this.player.invincible = 1.55
   }
 
+  get speedStar() {
+    // Allow only floating-point drift from accumulating 1/120-second steps.
+    return this.time <= courses[this.index].target + 1e-9
+  }
+
   retry() {
     this.health = 3
-    this.spawn(this.checkpoint ? this.islands[this.checkpoint].mid : 74, this.checkpoint)
+    this.respawn(this.checkpoint)
     this.state = 'playing'
     this.player.invincible = 1
   }
@@ -304,7 +315,7 @@ export class Run {
         p.x <= island.x + island.w &&
         p.y <= island.y
       ) {
-        this.checkpoint = i
+        this.checkpoint = this.safe = i
         this.emit('flag', island.mid, island.y - 38)
       }
       const e = enemyContact(island, this.time, p.x, p.y)
@@ -328,8 +339,11 @@ export class Run {
 
 export function enemy(island, time) {
   const bee = island.feature === 'bee'
+  // Leave a clear landing and recovery spot at the upstream edge.
+  const left = island.x + 46
+  const right = island.x + island.w - 12
   return {
-    x: island.mid + (bee ? 37 : island.w * 0.32) * Math.sin(time * 1.9),
+    x: left + (right - left) * (1 + Math.sin(time * 1.9)) / 2,
     y: island.y - (bee ? 47 + 18 * Math.cos(time * 3.2) : 9),
   }
 }
