@@ -18,6 +18,7 @@ export function unlock() {
     if (!output) {
       output = ctx.createGain()
       output.connect(ctx.destination)
+      return true
     }
   } catch {
     /* Keep playing if the device has no audio output. */

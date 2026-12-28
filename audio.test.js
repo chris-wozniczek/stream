@@ -44,11 +44,12 @@ test('muted preference survives reload and pause silences queued notes', async (
     delete globalThis.localStorage
   })
   const audio = await import('./audio.js')
-  audio.unlock()
+  assert.ok(!audio.unlock())
   audio.music(0)
   assert.equal(notes.length, 0)
   window.navigator.userActivation.hasBeenActive = true
-  audio.unlock()
+  assert.ok(audio.unlock())
+  assert.ok(!audio.unlock())
   audio.music(0)
   context.currentTime = 0.13
   audio.music(0)

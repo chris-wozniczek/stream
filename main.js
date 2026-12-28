@@ -265,9 +265,12 @@ addEventListener('keydown', (e) => {
   if (!e.repeat) keys.input(e.code, bindings[e.code])
 })
 addEventListener('keyup', (e) => keys.input(e.code))
-// Touch gestures may only grant audio permission on release.
+// Some browsers only unlock on touch release. Catch the first action once.
 addEventListener('pointerup', () => {
-  if (!paused && run.state === 'playing') unlock()
+  if (paused || run.state !== 'playing' || !unlock()) return
+  const p = run.player
+  if (p.dash) sound('dash')
+  else if (p.vy < 0 && !p.boost && !p.invincible) sound(p.airJump ? 'jump' : 'double')
 })
 function mute() {
   toggle()
