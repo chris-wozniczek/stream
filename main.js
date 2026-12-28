@@ -149,7 +149,15 @@ addEventListener('keydown', e=>{
 })
 addEventListener('keyup', e=>input(bindings[e.code],false))
 for (const b of document.querySelectorAll('[data-key]')) {
+  b.onkeydown = b.onkeyup = e=>{
+    if (e.code!=='Space' && e.code!=='Enter') return
+    e.preventDefault()
+    e.stopPropagation()
+    if (!e.repeat) input(b.dataset.key,e.type==='keydown')
+  }
+  b.onblur = ()=>input(b.dataset.key,false)
   b.onpointerdown = e=>{
+    e.preventDefault()
     b.setPointerCapture(e.pointerId)
     b.classList.add('pressed')
     input(b.dataset.key,true)
