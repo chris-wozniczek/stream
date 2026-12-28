@@ -119,6 +119,16 @@ test('a double jump can dodge a side hit just before landing', () => {
   assert.equal(run.health, 3)
 })
 
+test('harmless side contact during invincibility preserves a buffered landing jump', () => {
+  const { run, p, advance, events } = setup('crab')
+  const crab = enemy(run.islands[0], run.time)
+  Object.assign(p, { x: crab.x, y: crab.y, vy: 140, floor: -1, coyote: 0, invincible: 1 })
+  run.jump()
+  advance(8)
+  assert.deepEqual(events, ['land', 'jump'])
+  assert.equal(p.airJump, true)
+})
+
 test('reversing in midair brakes within one foot width', () => {
   const { run, p, advance } = setup()
   p.vx = 156

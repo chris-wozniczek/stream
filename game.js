@@ -115,7 +115,8 @@ function landingSoon(run, dir) {
       const landing = overPlatform(x, island) && y <= previous && nextY >= top
       // Let a stomp bounce, but never defer an air jump through a side hit.
       const e = enemyContact(island, time, x, landing ? top : nextY)
-      if (e) return !landing && y < e.y
+      if (e && !landing && y < e.y) return true
+      if (e && run.player.invincible <= n * step) return false
       if (landing) return true
     }
     y = nextY
