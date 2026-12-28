@@ -38,6 +38,17 @@ export const water = 219
 export const step = 1 / 120
 export const clamp = (v, min, max) => Math.max(min, Math.min(max, v))
 
+function overPlatform(x, island) {
+  return x >= island.x - 8 && x <= island.x + island.w + 8
+}
+
+// Reserve late presses for the landing, but never delay a recovery over open water.
+function landingSoon(p, islands) {
+  return p.vy > 0 && islands.some(i =>
+    overPlatform(p.x, i) && p.y <= i.y && i.y - p.y <= p.vy * 0.065
+  )
+}
+
 function makeCourse(index) {
   const fish = []
   const islands = courses[index].islands.map(([x, y, w, feature], i, all) => {
@@ -75,7 +86,7 @@ export class Run {
     this.player = {
       x, y: this.islands[i].y, vx: 0, vy: 0, facing: 1, floor: i,
       coyote: 0.1, airJump: true, jumpBuffer: 0, dash: 0, cooldown: 0,
-      invincible: 0, squash: 0, stride: 0,
+      invincible: 0, squash: 0, stride: 0, dashJumpUntil: 0,
     }
     this.safe = i
   }
@@ -115,6 +126,8 @@ export class Run {
     if (p.cooldown > 0) return
     if (dir) p.facing = dir
     p.dash = 0.15
+    // A dash pressed a few frames after jump still belongs to the same move.
+    if (this.time >= p.dashJumpUntil || p.vy > 0) p.vy = 0
     p.cooldown = 0.72
     this.emit('dash', p.x, p.y - 12)
   }
@@ -126,22 +139,26 @@ export class Run {
     for (const prop of ['dash', 'cooldown', 'invincible', 'squash', 'coyote', 'jumpBuffer']) {
       p[prop] = Math.max(0, p[prop] - step)
     }
-    if (p.jumpBuffer && (p.coyote || p.airJump)) {
+    if (p.jumpBuffer && (p.coyote || (p.airJump && !landingSoon(p, this.islands)))) {
       const second = !p.coyote
       if (second) p.airJump = false
-      p.jumpBuffer = p.coyote = p.dash = 0
+      p.jumpBuffer = p.coyote = p.squash = 0
+      p.dashJumpUntil = this.time + 0.06
+      p.boost = false
       p.floor = -1
       p.vy = second ? -260 : -300
       this.emit(second ? 'double' : 'jump', p.x, p.y)
     }
     if (p.dash > 0) {
       p.vx = p.facing * 410
-      p.vy = 0
     } else {
       if (dir) p.facing = dir
-      const accel = (p.floor >= 0 ? 1550 : 1050) * step
+      const reversing = dir * p.vx < 0
+      const accel = (reversing ? 2200 : p.floor >= 0 ? 1550 : 1050) * step
       p.vx = clamp(p.vx, -178, 178)
       p.vx += clamp(dir * 156 - p.vx, -accel, accel)
+    }
+    if (!p.dash || p.vy !== 0) {
       p.vy = Math.min(360, p.vy + ((!held && p.vy < 0 && !p.boost) ? 1360 : 690) * step)
     }
     p.x = clamp(p.x + p.vx * step, 12, this.goal)
@@ -160,8 +177,8 @@ export class Run {
         island.y = island.base + 14 * Math.sin(this.time * 2.2 + i)
         if (previousFloor === i) p.y += island.y - previousTop
       }
-      const {x, y, w, mid, feature} = island
-      if (p.x < x - 8 || p.x > x + w + 8) continue
+      const {y, mid, feature} = island
+      if (!overPlatform(p.x, island)) continue
       if (before <= previousTop && p.y >= y && p.vy >= 0) {
         if (previousFloor === -1 && p.vy > 70) {
           this.emit('land', p.x, y)
@@ -176,7 +193,7 @@ export class Run {
         this.safe = i
         if (feature === 'spring' && Math.abs(p.x - mid) < 19) {
           p.vy = -402
-          p.coyote = p.dash = 0
+          p.coyote = p.dash = p.jumpBuffer = 0
           p.boost = true
           p.floor = -1
           island.bounce = this.time
@@ -209,6 +226,7 @@ export class Run {
         this.emit('stomp', e.x, e.y)
         if (!p.dash) {
           p.vy = -245
+          p.jumpBuffer = 0
           p.airJump = p.boost = true
         }
       } else this.hurt(false)
