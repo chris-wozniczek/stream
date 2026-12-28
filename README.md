@@ -1,6 +1,6 @@
 # Stream
 
-[Play in your browser](https://stream-otter.pages.dev/)
+[Play in your browser](https://stream-otter.pages.dev/) · [Explore the animated showcase](https://stream-otter.pages.dev/showcase/)
 
 Help a little otter cross Willow Creek, Maple Falls and Moonlit Run. Collect golden fish, catch a ride on moving logs and bounce off mushrooms to reach the checkered flag.
 
@@ -28,6 +28,8 @@ npm run build   # Refresh dist/ after editing the source
 ```
 
 Deploy the contents of `dist/` to a static host. No server, account, or network calls are needed during play.
+
+Open `/showcase/` on the same server for the interactive title screen. Its river previews and fish hunt are independent of saved game progress. Play now opens the game at the site root.
 
 ## Artwork and audio
 
