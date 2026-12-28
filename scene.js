@@ -4,6 +4,9 @@ import { otter, friend, fish, foe } from './cast.js'
 import { box, shine, oval } from './pixels.js'
 import { clamp, enemy, water } from './game.js'
 
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+const impact = {hurt:0.2, splash:0.16, stomp:0.12, spring:0.08}
+
 function at(ctx, x, y, fn, ...args) {
   ctx.save()
   ctx.translate(Math.round(x), Math.round(y))
@@ -18,6 +21,7 @@ export class Scene {
     this.run = run
     this.art = run.islands.map(i => islandArt(i,run.index))
     this.fore = foreground(run.index)
+    this.background = landscape(run.index)
     this.particles = []
     this.trail = []
     this.cam = this.shake = this.time = 0
@@ -32,7 +36,6 @@ export class Scene {
     this.offset = Math.round((h-270)*0.43)
     this.cam = this.followPlayer()
     this.c.imageSmoothingEnabled = false
-    this.background = landscape(this.run.index,this.width)
   }
 
   followPlayer() {
@@ -41,19 +44,20 @@ export class Scene {
   }
 
   burst(type,x,y) {
-    if (type === 'hurt' || type === 'splash') this.shake = 0.19
+    if (!reducedMotion.matches && impact[type]) this.shake = Math.max(this.shake,impact[type])
     const spray = type==='splash' || type==='double' || type==='dash'
     const gold = type==='fish' || type==='flag' || type==='win'
     const colors = spray ? ['#fff','#32e2ff','#9afff4'] :
       gold ? ['#fff','#ffeb56','#ffb52b'] :
       type==='land' || type==='jump' ? ['#ffffdd','#c8f597','#9cd541'] :
       ['#ff636c','#ff9638','#fff']
-    const n = type==='win'?120:type==='splash'?28:10
+    const n = type==='win'? (reducedMotion.matches?24:120) :type==='splash'?28:10
     for (let i=0;i<n;i++) {
       this.particles.push({
         x, y, vx:(Math.random()-0.5)*(type==='win'?530:135),
         vy:-Math.random()*(n>15?260:100), color:colors[i%3],
         life:Math.random()*0.27+(type==='win'?1:0.25), gold,
+        confetti:type==='win' && i%2===0,
       })
     }
   }
@@ -67,8 +71,8 @@ export class Scene {
     const cam = Math.round(this.cam)
     this.shake = Math.max(0,this.shake-dt)
     c.setTransform(1,0,0,1,0,offset)
-    this.background(c,cam,t,height)
-    c.translate(-cam+Math.round(Math.sin(t*188)*this.shake*12),0)
+    this.background(c,cam,t,height,width)
+    c.translate(-cam+Math.round(Math.sin(t*101)*this.shake*15),Math.round(Math.cos(t*79)*this.shake*10))
     const visible = (x,pad=25) => x>cam-pad && x<cam+width+pad
     for (const [i,b] of run.islands.entries()) {
       if (!visible(b.mid,b.w/2+38)) continue
@@ -117,7 +121,10 @@ export class Scene {
       a.y += a.vy*dt
       a.vy += dt*325
       a.life -= dt
-      if (a.gold) shine(c,a.x,a.y,a.life>0.22?2:1,a.color)
+      if (a.confetti) {
+        const flip = Math.sin(16*a.life) > 0
+        box(c,flip?'#ff6379':'#53fff1',a.x,a.y,flip?4:2,flip?2:4)
+      } else if (a.gold) shine(c,a.x,a.y,a.life>0.22?2:1,a.color)
       else box(c,a.color,a.x,a.y,a.life>0.18?3:1,2)
     }
     this.particles = this.particles.filter(a=>a.life>0)

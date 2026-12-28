@@ -1,14 +1,16 @@
 import { Run, courses, step } from './game.js'
 import { Scene } from './scene.js'
 import { heart, fish, otter } from './cast.js'
-import { sound, music, toggle, unlock } from './audio.js'
+import { enabled, sound, music, toggle, unlock, silence } from './audio.js'
+import { controls } from './controls.js'
 
 const el = id => document.getElementById(id)
 const menu = document.querySelector('dialog')
-const keys = new Set()
+const keys = controls(document.querySelectorAll('[data-key]'),press)
 const axis = () => Number(keys.has('right')) - Number(keys.has('left'))
 let run, scene, paused, noticeUntil, menuAt
 let last = performance.now(), accumulator = 0
+const hitstop = {stomp:0.055, hurt:0.075, splash:0.045}
 
 const portrait = el('portrait').getContext('2d')
 portrait.translate(16,43)
@@ -18,6 +20,8 @@ gold.translate(10,7)
 fish(gold,1)
 
 function launch(level=0) {
+  silence(true)
+  accumulator = 0
   run = new Run(level,effect)
   scene = new Scene(el('world'),run)
   el('name').textContent = courses[level].name
@@ -31,8 +35,10 @@ function launch(level=0) {
 
 function effect(type,x,y) {
   scene.burst(type,x,y)
-  sound(type)
-  const text = {flag:'Checkpoint!', heart:'+1 Heart', spring:'Boing!', stomp:'K.O.!'}[type]
+  sound(type,run.count)
+  // Freeze only physics for the impact; keep particles and input responsive.
+  if (hitstop[type]) accumulator -= hitstop[type]
+  const text = {flag:'Checkpoint!', heart:'+1 Heart', spring:'Boing!', stomp:'K.O.!', win:'River clear!'}[type]
   if (text) {
     el('notice').textContent = text
     noticeUntil = scene.time+1
@@ -69,6 +75,7 @@ function updateHud() {
 
 function resume() {
   menu.close()
+  if (run.state==='playing') unlock()
   keys.clear()
   paused = false
   menuAt = null
@@ -77,6 +84,7 @@ function resume() {
 
 function panel(title,details,actions) {
   paused = true
+  silence()
   keys.clear()
   el('label').textContent = 'Stream  •  River '+(run.index+1)+' / '+courses.length
   el('title').textContent = title
@@ -85,16 +93,23 @@ function panel(title,details,actions) {
   for (const [label,action] of actions) {
     const btn = document.createElement('button')
     btn.textContent = label
-    btn.onclick = () => { unlock(); action() }
+    btn.onclick = action
     el('actions').append(btn)
   }
   menu.showModal()
 }
 
+function instructions() {
+  const moves = el('touch').offsetWidth ?
+    'Hold ◀ or ▶ to move\nTap Jump twice to double jump\nDash through enemies' :
+    'Move with ← → or A / D\nSpace to jump • Twice to double jump\nShift to dash through enemies'
+  return moves+'\nCatch 10 fish to restore a heart'
+}
+
 function pause() {
   if (run.state==='won' || run.state==='lost') return
   if (paused) return resume()
-  panel('Paused','Move with ← → or A / D\nSpace to jump • Twice to double jump\nShift to dash through enemies\nCatch 10 fish to restore a heart',[
+  panel('Paused',instructions(),[
     ['Resume',resume],['Restart river',()=>launch(run.index)],
   ])
 }
@@ -120,10 +135,8 @@ function finish() {
     ])
 }
 
-function input(key, down) {
-  if (!down) { keys.delete(key); return }
-  if (paused || menuAt!==null || keys.has(key)) return
-  keys.add(key)
+function press(key) {
+  if (paused || menuAt!==null) return
   unlock()
   run.state = 'playing'
   if (key==='jump') run.jump()
@@ -145,40 +158,29 @@ addEventListener('keydown', e=>{
   if (e.code==='KeyF' && !e.repeat) fullscreen()
   if (paused || !bindings[e.code]) return
   e.preventDefault()
-  if (!e.repeat) input(bindings[e.code],true)
+  if (!e.repeat) keys.input(e.code,bindings[e.code])
 })
-addEventListener('keyup', e=>input(bindings[e.code],false))
-for (const b of document.querySelectorAll('[data-key]')) {
-  b.onkeydown = b.onkeyup = e=>{
-    if (e.code!=='Space' && e.code!=='Enter') return
-    e.preventDefault()
-    e.stopPropagation()
-    if (!e.repeat) input(b.dataset.key,e.type==='keydown')
-  }
-  b.onblur = ()=>input(b.dataset.key,false)
-  b.onpointerdown = e=>{
-    e.preventDefault()
-    b.setPointerCapture(e.pointerId)
-    b.classList.add('pressed')
-    input(b.dataset.key,true)
-  }
-  b.onlostpointercapture = ()=>{
-    b.classList.remove('pressed')
-    input(b.dataset.key,false)
-  }
-}
+addEventListener('keyup', e=>keys.input(e.code))
+// Touch gestures may only grant audio permission on release.
+addEventListener('pointerup',()=>{ if (!paused && run.state==='playing') unlock() })
 function mute() {
-  const enabled = toggle()
+  toggle()
+  updateSound()
+}
+function updateSound() {
   el('sound').classList.toggle('muted',!enabled)
   el('sound').setAttribute('aria-label',enabled?'Mute sound':'Enable sound')
 }
 async function fullscreen() {
   if (!document.fullscreenEnabled) return
-  if (document.fullscreenElement) await document.exitFullscreen()
-  else await document.documentElement.requestFullscreen()
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  } catch { /* The browser may deny fullscreen. */ }
 }
 if (!document.fullscreenEnabled) el('expand').style.display='none'
 el('sound').onclick = mute
+updateSound()
 el('pause').onclick = pause
 el('expand').onclick = fullscreen
 menu.oncancel = e=>{e.preventDefault();pause()}
@@ -187,12 +189,15 @@ addEventListener('resize',()=>{
   if (paused) {
     scene.render(0)
     updateHud()
+    if (run.state==='playing' || run.state==='ready') el('details').textContent = instructions()
   }
 })
-addEventListener('blur',()=>{
+function leaveGame() {
   keys.clear()
   if (run.state==='playing' && !paused) pause()
-})
+}
+addEventListener('blur',leaveGame)
+document.addEventListener('visibilitychange',()=>{ if (document.hidden) leaveGame() })
 document.oncontextmenu = e=>e.preventDefault()
 
 function frame(now) {
