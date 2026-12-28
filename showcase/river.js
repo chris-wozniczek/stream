@@ -9,7 +9,7 @@ const turfOffset = 32
 
 export function river(canvas, island, level) {
   const c = canvas.getContext('2d')
-  const backdrop = landscape(level, sceneWidth)
+  const backdrop = landscape(level)
   const bushes = foreground(level)
   const r = random(214)
   const leaves = Array.from({ length: 32 }, () => ({
@@ -44,7 +44,7 @@ export function river(canvas, island, level) {
     const offset = Math.round(height * waterline) - water
     const left = Math.round((sceneWidth - width) / 2)
     c.setTransform(1, 0, 0, 1, -left, offset)
-    backdrop(c, 12 + mouse * 12, t, height - offset)
+    backdrop(c, 12 + mouse * 12, t, height - offset, sceneWidth)
     for (const leaf of leaves) {
       const x = (leaf.x + t * leaf.speed + 9 * Math.sin(t + leaf.y)) % sceneWidth
       const y = ((leaf.y + t * leaf.speed * 0.7) % (water + offset)) - offset
