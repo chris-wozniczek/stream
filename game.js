@@ -146,6 +146,11 @@ export class Run {
     this.player.invincible = 1.55
   }
 
+  get speedStar() {
+    // Allow only floating-point drift from accumulating 1/120-second steps.
+    return this.time <= courses[this.index].target + 1e-9
+  }
+
   retry() {
     this.health = 3
     this.spawn(this.checkpoint ? this.islands[this.checkpoint].mid : 74, this.checkpoint)
