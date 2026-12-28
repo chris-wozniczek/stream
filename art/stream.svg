@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 174 60" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#fffef0"/>
+      <stop offset=".48" stop-color="#fffef0"/>
+      <stop offset=".48" stop-color="#d2fbff"/>
+      <stop offset=".72" stop-color="#d2fbff"/>
+      <stop offset=".72" stop-color="#87ebff"/>
+      <stop offset=".93" stop-color="#87ebff"/>
+      <stop offset=".93" stop-color="#43c4ed"/>
+    </linearGradient>
+    <path id="letters" fill-rule="evenodd" d="
+      M21 10H37V16H24V19H34V21H37V32H35V35H17V29H30V26H20V24H17V13H21Z
+      M40 7H60V14H54V32H46V14H40Z
+      M63 5H80V7H83V19H80V22H83V30H76V24H74V21H70V30H63Z M70 11V16H76V11Z
+      M86 5H105V11H93V15H103V20H93V24H105V30H86Z
+      M108 10H111V7H125V10H128V32H121V25H115V32H108Z M115 13V19H121V13Z
+      M131 10H139V13H142V16H146V13H149V10H157V35H150V21H148V24H146V27H142V24H140V21H138V35H131Z"/>
+    <g id="spray">
+      <path fill="#4ddfff" stroke="#112746" stroke-width="2" d="M4 16H9V18H11V21H13V26H10V24H6V22H4ZM2 28H7V29H9V32H2Z"/>
+      <path fill="white" d="M5 17H8V19H5ZM3 29H6V30H3Z"/>
+      <path fill="#ffce35" stroke="#fffad2" d="M10 4H12V7H15V9H12V12H10V9H7V7H10Z"/>
+    </g>
+    <g id="tail">
+      <path fill="#de2f49" stroke="#152240" stroke-width="3" d="M18 42H40V56H18V54H20V52H22V46H20V44H18Z"/>
+      <path fill="#921d44" d="M30 45H40V56H37V54H34V52H30Z"/>
+      <path fill="#ff8052" d="M20 43H30V45H20Z"/>
+    </g>
+  </defs>
+  <use href="#spray"/>
+  <use href="#spray" transform="translate(174) scale(-1 1)"/>
+  <use href="#letters" y="4" stroke="#11203c" stroke-width="6"/>
+  <use href="#letters" stroke="#11203c" stroke-width="6"/>
+  <use href="#letters" y="3" fill="#1378b3" stroke="#11203c" stroke-width="2"/>
+  <use href="#letters" fill="url(#water)"/>
+  <path fill="#fff" d="M19 30H21V32H19ZM48 21H50V25H48ZM95 25H99V27H95ZM123 20H125V22H123ZM152 29H154V33H152Z"/>
+  <use href="#tail"/>
+  <use href="#tail" transform="translate(174) scale(-1 1)"/>
+  <path fill="#ba2344" stroke="#11203c" stroke-width="3" d="M31 37H143V51H31Z"/>
+  <path fill="#ed4043" d="M31 37H143V49H31Z"/>
+  <path fill="#ff8354" d="M31 37H143V39H31Z"/>
+  <path fill="#ffda54" d="M34 43H36V46H34ZM138 43H140V46H138Z"/>
+</svg>

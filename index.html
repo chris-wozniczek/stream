@@ -13,12 +13,20 @@
     <link rel="preload" href="./art/jersey10.ttf" as="font" type="font/ttf" crossorigin />
   </head>
   <body>
-    <main aria-label="Stream">
+    <main aria-label="Stream" class="opening">
       <canvas
         id="world"
         role="img"
         aria-label="Help the otter collect golden fish and reach the checkered flag. Move with A and D or arrow keys, double jump with Space, dash with Shift, pause with Escape."
       ></canvas>
+      <section id="intro" aria-label="Stream">
+        <h1 class="logo">
+          <img src="./art/stream.svg" alt="Stream" />
+          <span>Otter Adventure</span>
+        </h1>
+        <button id="play">Play</button>
+        <span class="shortcut">or press <kbd>Enter</kbd></span>
+      </section>
       <header>
         <div class="stats">
           <div class="life hud">
@@ -31,8 +39,11 @@
           </div>
         </div>
         <div class="course">
-          <div id="name"></div>
-          <div class="track"><div id="distance"></div></div>
+          <div><span id="river"></span> <span id="name"></span></div>
+          <div id="track" role="progressbar" aria-labelledby="name">
+            <div id="distance"></div>
+            <div id="flags"></div>
+          </div>
           <div id="timer"></div>
         </div>
         <div class="options">
@@ -73,7 +84,7 @@
       <dialog aria-labelledby="title">
         <div class="panel">
           <small id="label"></small>
-          <h1 id="title"></h1>
+          <h2 id="title"></h2>
           <div id="stars"></div>
           <p id="details"></p>
           <div id="actions"></div>
