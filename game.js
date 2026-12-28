@@ -92,6 +92,12 @@ function logTop(island, time, i) {
   return island.base + 14 * Math.sin(time * 2.2 + i)
 }
 
+function enemyContact(island, time, x, y) {
+  if (island.gone || (island.feature !== 'crab' && island.feature !== 'bee')) return
+  const e = enemy(island, time)
+  if (Math.abs(x - e.x) <= 19 && y >= e.y - 9 && y <= e.y + 33) return e
+}
+
 // Check foot overlap at touchdown, not where the jump button was pressed.
 function landingSoon(run, dir) {
   let { x, y, vx, vy } = run.player
@@ -103,11 +109,14 @@ function landingSoon(run, dir) {
     const nextY = y + vy * step
     const time = run.time + n * step
     for (const [i, island] of run.islands.entries()) {
-      if (!overPlatform(x, island)) continue
       const moving = island.feature === 'log'
       const top = moving ? logTop(island, time, i) : island.y
       const previous = moving && n > 0 ? logTop(island, time - step, i) : island.y
-      if (y <= previous && nextY >= top) return true
+      const landing = overPlatform(x, island) && y <= previous && nextY >= top
+      // Let a stomp bounce, but never defer an air jump through a side hit.
+      const e = enemyContact(island, time, x, landing ? top : nextY)
+      if (e) return !landing && y < e.y
+      if (landing) return true
     }
     y = nextY
   }
@@ -297,9 +306,8 @@ export class Run {
         this.checkpoint = i
         this.emit('flag', island.mid, island.y - 38)
       }
-      if (!['crab', 'bee'].includes(island.feature) || island.gone) continue
-      const e = enemy(island, this.time)
-      if (Math.abs(p.x - e.x) > 19 || p.y < e.y - 9 || p.y > e.y + 33) continue
+      const e = enemyContact(island, this.time, p.x, p.y)
+      if (!e) continue
       if (p.dash || (p.vy > 0 && before < e.y)) {
         island.gone = true
         this.emit('stomp', e.x, e.y)

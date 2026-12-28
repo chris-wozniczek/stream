@@ -109,6 +109,16 @@ test('a regular dash arrests descent and defeats a crab on contact', () => {
   assert.equal(run.health, 3)
 })
 
+test('a double jump can dodge a side hit just before landing', () => {
+  const { run, p, advance, events } = setup('crab')
+  const crab = enemy(run.islands[0], run.time)
+  Object.assign(p, { x: crab.x - 23, vx: 156, y: crab.y, vy: 140, floor: -1, coyote: 0 })
+  run.jump()
+  advance(8, 1)
+  assert.deepEqual(events, ['double'])
+  assert.equal(run.health, 3)
+})
+
 test('reversing in midair brakes within one foot width', () => {
   const { run, p, advance } = setup()
   p.vx = 156
