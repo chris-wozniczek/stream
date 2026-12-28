@@ -25,6 +25,7 @@ test('muted preference survives reload and pause silences queued notes', async (
   }
   const store = new Map()
   globalThis.window = {
+    navigator: { userActivation: { hasBeenActive: false } },
     AudioContext: class {
       constructor() {
         return context
@@ -43,6 +44,10 @@ test('muted preference survives reload and pause silences queued notes', async (
     delete globalThis.localStorage
   })
   const audio = await import('./audio.js')
+  audio.unlock()
+  audio.music(0)
+  assert.equal(notes.length, 0)
+  window.navigator.userActivation.hasBeenActive = true
   audio.unlock()
   audio.music(0)
   context.currentTime = 0.13

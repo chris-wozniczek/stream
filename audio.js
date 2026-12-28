@@ -9,7 +9,7 @@ try {
 }
 
 export function unlock() {
-  if (!enabled) return
+  if (!enabled || window.navigator.userActivation?.hasBeenActive === false) return
   const Audio = window.AudioContext || window.webkitAudioContext
   if (!Audio) return
   try {
