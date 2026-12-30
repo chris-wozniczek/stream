@@ -403,7 +403,12 @@ dialog .key { margin: .6em auto .25em; width: fit-content; font-size: 1.2em }
   background: #0a1127;
 }
 #phone-hint, .build { color: #90ffdf; font-size: .88em }
-#app .key { padding-inline: .6em }
+#app .key {
+  font-size: min(1.2em, 7vw);
+  height: auto;
+  min-height: 44px;
+  padding: .32em .6em;
+}
 .build { min-height: 44px; text-decoration: underline; text-underline-offset: .15em }
 @media (max-aspect-ratio: 1/1) {
   .logo { top: 24% }
@@ -416,6 +421,8 @@ dialog .key { margin: .6em auto .25em; width: fit-content; font-size: 1.2em }
     font-size: min(7.6vw, 3.5cqh);
   }
   .actions a { grid-column: span 2 }
+  #help, #ios { padding-inline: .35em }
+  .actions svg { flex-shrink: 0 }
   .fish[data-index="0"] { left: 8%; top: 47% }
   .fish[data-index="1"] { left: 23%; top: 41% }
   .fish[data-index="2"] { left: 77%; top: 41% }
