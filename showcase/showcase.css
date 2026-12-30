@@ -402,7 +402,7 @@ dialog .key { margin: .6em auto .25em; width: fit-content; font-size: 1.2em }
   border-radius: .2em;
   background: #0a1127;
 }
-.hint, .build { color: #90ffdf; font-size: .88em }
+#phone-hint, .build { color: #90ffdf; font-size: .88em }
 #app .key { padding-inline: .6em }
 .build { min-height: 44px; text-decoration: underline; text-underline-offset: .15em }
 @media (max-aspect-ratio: 1/1) {

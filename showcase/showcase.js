@@ -202,11 +202,13 @@ document.onfullscreenchange = () => el('expand').setAttribute('aria-pressed', !!
 el('help').onclick = () => guide.showModal()
 el('ios').onclick = () => {
   phoneAt = -1
+  el('phone-hint').value = el('phone-hint').defaultValue
   app.showModal()
   sound('flag')
 }
 el('phone').onclick = () => {
   phoneAt = time
+  el('phone-hint').value = 'Golden fish caught! Tap again.'
   sound('fish')
 }
 for (const dialog of [guide, app]) {
