@@ -28,6 +28,8 @@ function readBest(i) {
 }
 
 const main = document.querySelector('main')
+const haptics = window.webkit?.messageHandlers?.streamHaptics
+if (haptics) main.classList.add('ios')
 const motion = matchMedia('(prefers-reduced-motion: no-preference)')
 let startX
 
@@ -87,6 +89,7 @@ function effect(type, x, y) {
     )
   }
   scene.burst(type, x, y)
+  if (haptics && ['jump', 'double', 'dash', 'fish'].includes(type)) haptics.postMessage(type)
   sound(type, run.count)
   // Freeze only physics for the impact; keep particles and input responsive.
   if (hitstop[type]) accumulator -= hitstop[type]
@@ -364,6 +367,7 @@ function leaveGame() {
   if (run.state === 'playing' && !paused) pause()
 }
 addEventListener('blur', leaveGame)
+addEventListener('stream:pause', leaveGame)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) leaveGame()
 })
