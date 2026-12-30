@@ -1,6 +1,7 @@
 import { cpSync, mkdirSync } from 'node:fs'
 
-mkdirSync('dist', { recursive: true })
+const dist = process.env.STREAM_DIST || 'dist'
+mkdirSync(dist, { recursive: true })
 for (const file of [
   'index.html',
   'style.css',
@@ -16,4 +17,4 @@ for (const file of [
   'scenery.js',
   'showcase',
 ])
-  cpSync(file, 'dist/' + file, { recursive: true })
+  cpSync(file, dist + '/' + file, { recursive: true })

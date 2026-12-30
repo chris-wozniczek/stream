@@ -1,0 +1,56 @@
+name: Stream
+options:
+  deploymentTarget:
+    iOS: '16.0'
+settings:
+  SWIFT_VERSION: '5.0'
+  TARGETED_DEVICE_FAMILY: '1,2'
+targets:
+  Stream:
+    type: application
+    platform: iOS
+    sources: Stream
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: dev.chris-wozniczek.stream
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      ENABLE_USER_SCRIPT_SANDBOXING: NO
+    info:
+      path: Stream/Info.plist
+      properties:
+        UILaunchStoryboardName: LaunchScreen
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Game
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).SceneDelegate
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    postBuildScripts:
+      - name: Bundle offline game
+        script: '"$SRCROOT/bundle.sh"'
+        basedOnDependencyAnalysis: false
+  StreamTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: StreamTests
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      PRODUCT_BUNDLE_IDENTIFIER: dev.chris-wozniczek.stream.tests
+    dependencies:
+      - target: Stream
+schemes:
+  Stream:
+    build:
+      targets:
+        Stream: all
+    test:
+      targets:
+        - StreamTests
