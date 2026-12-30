@@ -4,13 +4,15 @@ import { courses } from '../game.js'
 import { spring } from '../islands.js'
 import { box, surface } from '../pixels.js'
 import { Hunt, fishPerRiver } from './hunt.js'
+import { catchFrame, drawPhone } from './phone.js'
 import { river } from './river.js'
 
 const el = (id) => document.getElementById(id)
 const canvas = (id) => el(id).querySelector('canvas')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const hunt = new Hunt()
-const guide = document.querySelector('dialog')
+const guide = el('instructions')
+const app = el('app')
 const friends = ['frog', 'bunny', 'raccoon']
 let scene, messageTimer, demoMove
 let mouse = 0,
@@ -18,6 +20,7 @@ let mouse = 0,
   facing = 1,
   time = 1
 let jumpAt = -1,
+  phoneAt = -1,
   hopAt = -1,
   demoAt = -1,
   catchAt = -1,
@@ -197,7 +200,18 @@ el('expand').onclick = async () => {
 document.onfullscreenchange = () => el('expand').setAttribute('aria-pressed', !!document.fullscreenElement)
 
 el('help').onclick = () => guide.showModal()
-el('close').onclick = () => guide.close()
+el('ios').onclick = () => {
+  phoneAt = -1
+  app.showModal()
+  sound('flag')
+}
+el('phone').onclick = () => {
+  phoneAt = time
+  sound('fish')
+}
+for (const dialog of [guide, app]) {
+  dialog.querySelector('.close').onclick = () => dialog.close()
+}
 for (const button of guide.querySelectorAll('[data-move]')) {
   button.onclick = () => {
     demoAt = time
@@ -207,7 +221,7 @@ for (const button of guide.querySelectorAll('[data-move]')) {
 }
 
 document.addEventListener('keydown', (event) => {
-  if (event.altKey || event.metaKey || event.ctrlKey || event.repeat || guide.open) return
+  if (event.altKey || event.metaKey || event.ctrlKey || event.repeat || guide.open || app.open) return
   const key = event.key.toLowerCase()
   const action = { arrowleft: 'prev', arrowright: 'next', m: 'sound', f: 'expand' }[key]
   if (action && !el(action).hidden) el(action).click()
@@ -294,6 +308,7 @@ function frame(now) {
   const t = reduced.matches ? 1 : time
   if (guide.open) demo(t)
   else draw(t)
+  if (app.open) drawPhone(canvas('phone'), el('river'), el('island'), t, catchFrame(time - phoneAt, reduced.matches))
   if (playing && !document.hidden) audio.music(hunt.level)
 }
 requestAnimationFrame(frame)
