@@ -632,3 +632,50 @@ p {
     transition: none;
   }
 }
+
+/* The app is already full-screen. Keep the world edge-to-edge, not the controls. */
+.ios {
+  -webkit-text-size-adjust: 100%;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.ios :is(#expand, #help, .shortcut) {
+  display: none;
+}
+.ios header {
+  top: max(var(--pad), env(safe-area-inset-top) + 4px);
+  left: max(var(--pad), env(safe-area-inset-left) + 6px);
+  right: max(var(--pad), env(safe-area-inset-right) + 6px);
+}
+.ios .options button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.ios #touch {
+  display: flex;
+  bottom: max(5%, env(safe-area-inset-bottom) + 8px);
+  left: max(4%, env(safe-area-inset-left) + 8px);
+  right: max(4%, env(safe-area-inset-right) + 8px);
+}
+.ios dialog {
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px);
+}
+.ios #actions button {
+  min-height: 44px;
+}
+@media (max-width: 480px) {
+  .ios .course {
+    top: 52px;
+  }
+  .ios.opening .logo {
+    top: max(16%, env(safe-area-inset-top) + 66px);
+  }
+}
+@media (max-height: 460px) {
+  .ios #actions {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ios #actions button:first-child:nth-last-child(3) {
+    grid-column: 1 / -1;
+  }
+}
